@@ -157,7 +157,7 @@ jobs:
         if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
-          trx_files: test-results/**/*.trx
+          files: test-results/**/*.trx
           check_name: Unit test results
           comment_title: Unit test results
           comment_mode: always

@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI publishes a *Unit test results* check and uploads `.trx` and coverage files as the `test-results` artifact
 
 ### Changed
+- Workflow fixes from actionlint's first run: `build-and-test.yml` passes test results to `publish-unit-test-result-action` with `files` instead of the deprecated `trx_files`, and `create-release.yml` writes its outputs in one redirect (shellcheck SC2129)
 - Web project renamed from `LiPi.WebApp1` to `LiPi.Web` (folder, project, namespaces, test project `LiPi.Web.Tests`). The Docker image is now `veerendrahari/lipi-web` (releases up to `v2` stay under `veerendrahari/webapp1`) and the Compose service and container are `lipi-web`. The Data Protection application name is now `LiPi.Web` too, so on first deploy everyone is signed out once and must sign in again
 - Gita comments are attributed to the signed-in account name; the free-text name field is gone
 - Auth cookie uses `SameSite=Lax` (required for the redirect back from Google)
