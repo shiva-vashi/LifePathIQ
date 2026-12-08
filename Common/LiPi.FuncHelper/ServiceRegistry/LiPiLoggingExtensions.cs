@@ -4,6 +4,7 @@ using LiPi.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using Serilog.Events;
 
@@ -17,6 +18,11 @@ namespace LiPi.FuncHelper.ServiceRegistry;
 public static class LiPiLoggingExtensions
 {
     /// <summary>
+    /// Logger category of the host's startup and shutdown messages ("Now listening on: ...").
+    /// </summary>
+    internal const string HostLifetimeCategory = "Microsoft.Hosting.Lifetime";
+
+    /// <summary>
     /// Configures Serilog with Azure Blob Storage and/or local file sinks, registers
     /// <see cref="BaseLoggingService"/>, <see cref="ILoggingContext"/>, and the flush hosted service.
     /// <para>
@@ -26,6 +32,8 @@ public static class LiPiLoggingExtensions
     ///         Blob path: <c>{container}/{yyyy}/{MM}/{dd}/{yyyyMMdd}_{HHmm}.txt</c></item>
     ///   <item><b>Local rolling file</b> — in development (or when <c>LIPI_APP_ENV</c> is unset).
     ///         Written to <c>{repoRoot}/.artifacts/logs/lipi-{date}.txt</c></item>
+    ///   <item><b>Console</b> — locally only, and only the host's startup and shutdown messages
+    ///         (<c>Microsoft.Hosting.Lifetime</c>), such as <c>Now listening on: ...</c></item>
     /// </list>
     /// </para>
     /// <para>
@@ -102,6 +110,16 @@ public static class LiPiLoggingExtensions
         {
             builder.ClearProviders();
             builder.AddSerilog(Log.Logger, dispose: false);
+
+            if (isLocal)
+            {
+                // Serilog has no console sink and drops Microsoft.* below Warning, so the host's
+                // "Now listening on: ..." line never reached the console. VS Code's serverReadyAction
+                // waits for that line to open the browser. Send only the host lifetime messages to the console.
+                builder.AddSimpleConsole();
+                builder.AddFilter<ConsoleLoggerProvider>(category: null, LogLevel.None);
+                builder.AddFilter<ConsoleLoggerProvider>(HostLifetimeCategory, LogLevel.Information);
+            }
         });
 
         // Hosted service flushes Serilog on graceful shutdown.

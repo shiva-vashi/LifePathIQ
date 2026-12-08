@@ -1,6 +1,6 @@
 # 8. Cross-Cutting Concepts
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-08
 
 ## 8.1 Security
 
@@ -22,6 +22,7 @@
 
 - **Structured logging** via `LiPi.Logging`: inject `ILoggingService` and call the typed methods (`LogMethodSuccessAsync`, `LogMethodFailureAsync`, `LogRestFailureAsync`, `LogDbSuccessAsync`, ...). See the [Logging Service Usage Guide](../LoggingServiceV2-Usage.md)
 - Serilog writes to Azure Blob Storage (`{container}/logs/{yyyy}/{MM}/{dd}/{yyyyMMdd}_{HH}.txt`, one file per hour) when `LIPI_BLOB_STORAGE_URI` is set, and to `.artifacts/logs/lipi-.txt` when `LIPI_APP_ENV` is `dev` or unset
+- Serilog replaces the default console logger. Locally (`LIPI_APP_ENV` `dev` or unset), a console logger is added for the host's startup and shutdown messages (`Microsoft.Hosting.Lifetime`) only, so `Now listening on: ...` still prints; VS Code's launch configuration opens the browser on that line
 - Middleware (`UseLiPiMiddleware`): `SessionTrackingMiddleware`, `WebLoggingMiddleware` (skips static files), `AuthMiddleware` (logs unauthenticated requests in `Cookie` mode), `SerilogFlushMiddleware`
 - Flushing is tuned with `ENABLE_PER_INVOCATION_FLUSH` (default `true`) and `MIN_FLUSH_INTERVAL_MS` (default 800, clamped to 200–5000); `SerilogFlushHostedService` flushes on shutdown
 - Request logs use the client IP resolved by the forwarded-headers middleware

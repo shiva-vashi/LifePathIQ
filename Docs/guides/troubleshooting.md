@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-08
 
 ## Common Issues
 
@@ -11,6 +11,14 @@
 **Fix:** Resolve the diagnostic rather than suppressing it with `#pragma`. Common causes:
 - Nullable reference type issues (add `?` or null checks)
 - Unused variables or `using` statements
+
+### VS Code Run and Debug doesn't open the browser
+
+**Symptom:** F5 builds and starts the app, but no browser opens.  
+**Cause:** The `LiPi.Web` launch configuration opens the browser when the app prints `Now listening on: http://...`. Logging goes through Serilog, so that line only reaches the console because `AddLiPiLogging` adds a console logger for `Microsoft.Hosting.Lifetime` when running locally (`LIPI_APP_ENV` unset or `dev`).  
+**Fix:**
+1. Check the Debug Console for `Now listening on: http://localhost:5145`. If it's missing, check that `ASPNETCORE_ENVIRONMENT` is `dev` in `.vscode/launch.json`.
+2. If the line is there, open http://localhost:5145 yourself; the app is running.
 
 ### Docker container won't start
 
