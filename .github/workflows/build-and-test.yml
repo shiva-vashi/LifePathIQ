@@ -1,0 +1,189 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main, stage]
+  pull_request:
+    branches: [main, stage]
+  workflow_dispatch:
+  # create-release.yml calls this workflow so a release is only published from a commit that passes.
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit, branch, or tag to test (defaults to the commit that triggered the caller)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-and-test-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The SDK version comes from global.json, so CI builds with the same SDK as a developer machine.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props', '**/Directory.Build.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Test
+        run: >
+          dotnet test --no-build --verbosity normal
+          --settings CodeCoverage.runsettings
+          --collect:"XPlat Code Coverage"
+          --logger trx
+          --results-directory test-results
+
+      - name: Merge coverage reports
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          reportgenerator -reports:'test-results/**/coverage.cobertura.xml' -targetdir:test-results/coverage -reporttypes:Cobertura
+
+      # LiPi.Dto and LiPi.Manual.ConsoleApp are excluded: they hold no logic worth gating.
+      - name: Enforce 80% per-project line coverage
+        shell: pwsh
+        run: |
+          [xml]$report = Get-Content test-results/coverage/Cobertura.xml
+          $threshold = 0.80
+          $excluded = @('LiPi.Dto', 'LiPi.Manual.ConsoleApp')
+          $failed = @()
+          foreach ($pkg in $report.coverage.packages.package) {
+            $name = $pkg.name
+            if ($excluded -contains $name) { continue }
+            $rate = [double]$pkg.'line-rate'
+            $pct = [math]::Round($rate * 100, 1)
+            if ($rate -lt $threshold) {
+              $failed += "$name = $pct% (below 80%)"
+              Write-Host "::error::$name line coverage $pct% is below the 80% gate"
+            } else {
+              Write-Host "$name = $pct% OK"
+            }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host "::error::Per-project coverage gate failed for: $($failed -join ', ')"
+            exit 1
+          }
+          Write-Host "All non-Dto projects meet the 80% line-coverage gate."
+
+      # Writes code-coverage-results.md, used for the run summary and the pull request comment.
+      - name: Coverage summary
+        if: always() && hashFiles('test-results/coverage/Cobertura.xml') != ''
+        uses: irongut/CodeCoverageSummary@v1.3.0
+        with:
+          filename: test-results/coverage/Cobertura.xml
+          badge: true
+          fail_below_min: true
+          format: markdown
+          hide_branch_rate: false
+          hide_complexity: true
+          indicators: true
+          output: both
+          thresholds: '2 99'
+
+      - name: Write coverage to run summary
+        if: always()
+        run: |
+          if [ -f code-coverage-results.md ]; then
+            mv code-coverage-results.md test-results/coverage.md
+            {
+              echo "## Coverage"
+              cat test-results/coverage.md
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No coverage data was produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: |
+            test-results/**/*.trx
+            test-results/coverage/
+            test-results/coverage.md
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Kept apart from the test job so only this job gets write access, to post the check and the PR comment.
+  report:
+    name: Publish test report
+    needs: test
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Download test results
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results
+          path: test-results
+
+      # Posts a check run, and on pull requests a single updating comment with the results. Dependabot and fork
+      # pull requests get a read-only token, so they skip this and the coverage comment.
+      - name: Publish unit test results
+        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          trx_files: test-results/**/*.trx
+          check_name: Unit test results
+          comment_title: Unit test results
+          comment_mode: always
+
+      - name: Build coverage comment
+        if: github.event_name == 'pull_request'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          {
+            echo "### Coverage report"
+            echo
+            echo "Test job: **$TEST_RESULT** · [Workflow run]($RUN_URL)"
+            echo
+            if [ -f test-results/coverage.md ]; then
+              cat test-results/coverage.md
+            else
+              echo "No coverage data was produced."
+            fi
+          } > coverage-comment.md
+
+      # Updates one comment in place instead of adding a new one on every push.
+      - name: Comment coverage on pull request
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: coverage-report
+          path: coverage-comment.md

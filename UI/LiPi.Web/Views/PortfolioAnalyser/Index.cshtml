@@ -1,0 +1,278 @@
+@model PortfolioAnalyserViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Portfolio Analyser";
+}
+
+<h1>Portfolio Analyser</h1>
+<p class="text-muted">Enter your stock tickers and allocation weight (%). Enable DRIP to see the compounding effect of reinvesting dividends.</p>
+
+<form method="post" class="mb-4">
+    <h5>Holdings</h5>
+    <div id="holdings-container">
+        @if (Model.Holdings.Count > 0)
+        {
+            @foreach (var holding in Model.Holdings)
+            {
+                <div class="row g-2 mb-2 holding-row">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" value="@holding.Ticker" />
+                    </div>
+                    <div class="col-md-4">
+                        <input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" value="@holding.WeightPercent" />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-outline-danger btn-sm remove-row" onclick="this.closest('.holding-row').remove()">Remove</button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="row g-2 mb-2 holding-row">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" />
+                </div>
+                <div class="col-md-4">
+                    <input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row" onclick="this.closest('.holding-row').remove()">Remove</button>
+                </div>
+            </div>
+        }
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="addHoldingRow()">+ Add Stock</button>
+
+    <div class="row g-3 mb-3 align-items-end">
+        <div class="col-md-3">
+            <label for="years" class="form-label">Time Period</label>
+            @Html.DropDownList("years", new List<SelectListItem>
+            {
+                new("1 Year", "1", Model.Years == 1),
+                new("3 Years", "3", Model.Years == 3),
+                new("5 Years", "5", Model.Years == 5),
+                new("10 Years", "10", Model.Years == 10),
+                new("15 Years", "15", Model.Years == 15),
+                new("20 Years", "20", Model.Years == 20)
+            }, new { @class = "form-select", id = "years" })
+        </div>
+        <div class="col-md-3">
+            <div class="form-check form-switch mt-4">
+                <input class="form-check-input" type="checkbox" name="dripEnabled" value="true" id="dripEnabled" checked="@Model.DripEnabled" />
+                <label class="form-check-label" for="dripEnabled"><strong>DRIP Enabled</strong></label>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Analyse Portfolio</button>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+else if (Model.Holdings.Count > 0)
+{
+    <h4>Holdings</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Ticker</th>
+                    <th>Weight %</th>
+                    <th>Current Price</th>
+                    <th>Performance %</th>
+                    <th>Dividend Yield %</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model.Holdings)
+                {
+                    <tr>
+                        <td><strong>@h.Ticker</strong></td>
+                        <td>@h.WeightPercent.ToString("N1")%</td>
+                        <td>$@h.CurrentPrice.ToString("N2")</td>
+                        <td class="@(h.PerformancePercent >= 0 ? "text-success" : "text-danger")">@h.PerformancePercent.ToString("N2")%</td>
+                        <td>@h.DividendYield.ToString("N2")%</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h4>Performance Comparison (@Model.Years Year@(Model.Years > 1 ? "s" : ""))</h4>
+    <canvas id="performanceChart" style="max-height: 400px;"></canvas>
+
+    @if (Model.DripProjections.Count > 0)
+    {
+        <hr class="my-4" />
+        <h4>DRIP vs No DRIP — Compounding Effect (per $10,000 invested)</h4>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card text-bg-success">
+                    <div class="card-body">
+                        <h6 class="card-title">With DRIP</h6>
+                        <h3>$@Model.DripTotalValue.ToString("N2")</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-bg-warning">
+                    <div class="card-body">
+                        <h6 class="card-title">Without DRIP</h6>
+                        <h3>$@Model.NoDripTotalValue.ToString("N2")</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-bg-info">
+                    <div class="card-body">
+                        <h6 class="card-title">DRIP Advantage</h6>
+                        <h3>+$@Model.DripAdvantage.ToString("N2")</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="dripChart" class="mb-4" style="max-height: 400px;"></canvas>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>With DRIP</th>
+                        <th>Without DRIP</th>
+                        <th>Dividends (Year)</th>
+                        <th>Total Dividends</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var yr in Model.DripProjections)
+                    {
+                        <tr>
+                            <td>@yr.Year</td>
+                            <td class="text-success"><strong>$@yr.ValueWithDrip.ToString("N2")</strong></td>
+                            <td>$@yr.ValueWithoutDrip.ToString("N2")</td>
+                            <td>$@yr.DividendsEarned.ToString("N2")</td>
+                            <td>$@yr.TotalDividendsToDate.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function addHoldingRow() {
+            var container = document.getElementById('holdings-container');
+            var row = document.createElement('div');
+            row.className = 'row g-2 mb-2 holding-row';
+            row.innerHTML = `
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" />
+                </div>
+                <div class="col-md-4">
+                    <input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row" onclick="this.closest('.holding-row').remove()">Remove</button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        @if (Model.Holdings.Count > 0)
+        {
+            <text>
+            var ctx = document.getElementById('performanceChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.PortfolioPerformance.Select(p => p.Label))),
+                    datasets: [
+                        {
+                            label: 'Your Portfolio (Weighted)',
+                            data: @Html.Raw(Json.Serialize(Model.PortfolioPerformance.Select(p => p.Value))),
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'S&P 500 (SPY)',
+                            data: @Html.Raw(Json.Serialize(Model.SP500Performance.Select(p => p.Value))),
+                            borderColor: '#198754',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 5],
+                            tension: 0.3
+                        },
+                        {
+                            label: 'NASDAQ (QQQ)',
+                            data: @Html.Raw(Json.Serialize(Model.NasdaqPerformance.Select(p => p.Value))),
+                            borderColor: '#dc3545',
+                            backgroundColor: 'transparent',
+                            borderDash: [3, 3],
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: 'Portfolio vs Benchmarks (% Return - @Model.Years Yr)' }
+                    },
+                    scales: {
+                        y: { title: { display: true, text: '% Return' } }
+                    }
+                }
+            });
+            </text>
+        }
+
+        @if (Model.DripProjections.Count > 0)
+        {
+            <text>
+            var dripCtx = document.getElementById('dripChart').getContext('2d');
+            new Chart(dripCtx, {
+                type: 'line',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.DripProjections.Select(d => $"Year {d.Year}"))),
+                    datasets: [
+                        {
+                            label: 'With DRIP',
+                            data: @Html.Raw(Json.Serialize(Model.DripProjections.Select(d => d.ValueWithDrip))),
+                            borderColor: '#198754',
+                            backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Without DRIP',
+                            data: @Html.Raw(Json.Serialize(Model.DripProjections.Select(d => d.ValueWithoutDrip))),
+                            borderColor: '#ffc107',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 5],
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: 'DRIP vs No DRIP (Starting $10,000)' }
+                    },
+                    scales: {
+                        y: { title: { display: true, text: 'Portfolio Value ($)' } }
+                    }
+                }
+            });
+            </text>
+        }
+    </script>
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Life Path IQ</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <script>
+        (function() {
+            var theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LiPi.Web.styles.css" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <a href="#mainContent" class="skip-to-content">Skip to content</a>
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark sticky-top navbar-fancy">
+            <div class="container-fluid">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-lightbulb-fill brand-icon"></i>
+                    <span>Life Path IQ</span>
+                </a>
+                <div class="d-flex align-items-center order-md-last gap-2">
+                    <button id="themeToggle" class="btn btn-sm btn-outline-light" type="button" title="Toggle dark/light mode">
+                        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+                    </button>
+                    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent"
+                            aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
+                <div class="navbar-collapse collapse" id="navbarContent">
+                    <ul class="navbar-nav me-auto mt-2 mt-md-0">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>Home
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-bank me-1"></i>Finance
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-fancy">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Mortgage" asp-action="Index"><i class="bi bi-house-check me-2"></i>Mortgage</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Loans" asp-action="Index"><i class="bi bi-cash-coin me-2"></i>Loans</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Stocks" asp-action="Index"><i class="bi bi-graph-up-arrow me-2"></i>Stocks</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="PortfolioAnalyser" asp-action="Index"><i class="bi bi-pie-chart me-2"></i>Portfolio Manager</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="PortfolioCharting" asp-action="Index"><i class="bi bi-bar-chart-line me-2"></i>Portfolio Charting</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="CompoundGrowth" asp-action="Index"><i class="bi bi-graph-up me-2"></i>Compound Growth</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="CompoundGrowthGuide" asp-action="Index"><i class="bi bi-journal-bookmark me-2"></i>Growth Guide</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-cloud-sun me-1"></i>Lifestyle
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-fancy">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Weather" asp-action="Index"><i class="bi bi-thermometer-half me-2"></i>Weather</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-book me-1"></i>Devotional
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-fancy">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Devotional" asp-action="BhagavadGita"><i class="bi bi-journal-richtext me-2"></i>Bhagavad Gita</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav mt-2 mt-md-0">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" class="d-flex align-items-center">
+                                    <span class="navbar-text me-2"><i class="bi bi-person-circle me-1"></i>@User.Identity.Name</span>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Sign out</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container flex-grow-1 px-2 px-sm-3 px-md-4">
+        <main id="mainContent" role="main" class="pb-4 pt-3 fade-in">
+            @RenderBody()
+        </main>
+    </div>
+
+    <button id="scrollToTop" class="scroll-to-top" type="button" title="Back to top" aria-label="Scroll to top">
+        <i class="bi bi-chevron-up"></i>
+    </button>
+
+    <footer class="footer-fancy mt-auto">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center py-2 py-sm-3 px-2 px-sm-3">
+            <span class="d-flex align-items-center gap-2">
+                <i class="bi bi-lightbulb-fill"></i>
+                &copy; 2026 Life Path IQ
+            </span>
+            <div class="d-flex gap-3 mt-1 mt-sm-0">
+                <a asp-area="" asp-controller="Home" asp-action="Privacy" class="footer-link">
+                    <i class="bi bi-shield-check me-1"></i>Privacy
+                </a>
+            </div>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        // Active nav link highlighting
+        (function () {
+            var currentPath = window.location.pathname.toLowerCase();
+            document.querySelectorAll('.navbar-nav .nav-link, .dropdown-item').forEach(function (link) {
+                var href = link.getAttribute('href');
+                if (href && href !== '#' && currentPath.startsWith(href.toLowerCase()) && href !== '/') {
+                    link.classList.add('active-link');
+                    var parentDropdown = link.closest('.nav-item.dropdown');
+                    if (parentDropdown) {
+                        parentDropdown.querySelector('.dropdown-toggle').classList.add('active-link');
+                    }
+                } else if (href === '/' && currentPath === '/') {
+                    link.classList.add('active-link');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

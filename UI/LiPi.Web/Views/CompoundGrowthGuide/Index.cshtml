@@ -1,0 +1,346 @@
+@model CompoundGrowthGuideViewModel
+
+@{
+    ViewData["Title"] = "Compound Growth Guide";
+}
+
+<style>
+    .guide label { font-size: .8rem; margin-bottom: 2px; }
+    .guide .input-group-text { font-size: .8rem; padding: .2rem .5rem; }
+    .guide .form-control-sm { font-size: .8rem; }
+    .guide .card-header { padding: .4rem .75rem; font-size: .85rem; }
+    .guide .card-body { padding: .75rem; }
+    .guide .table { font-size: .8rem; }
+    .guide .section-title { font-size: 1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: .5rem; }
+    .guide .insight-box { border-left: 4px solid #0d6efd; background: #f8f9fa; padding: .75rem; margin-bottom: 1rem; font-size: .85rem; }
+    .guide .warning-box { border-left: 4px solid #ffc107; background: #fffdf5; padding: .75rem; margin-bottom: 1rem; font-size: .85rem; }
+</style>
+
+<div class="guide" style="max-width: 1100px;">
+    <h4 class="mb-1">The Psychology & Strategy of Compound Growth</h4>
+    <p class="text-muted small mb-3">
+        Understanding the numbers is only half the battle. Here's how to think about compound growth
+        when your portfolio crosses $100K and beyond.
+    </p>
+
+    <!-- Parameters -->
+    <form method="post">
+        <div class="card mb-3">
+            <div class="card-header fw-bold"><i class="bi bi-sliders"></i> Your Starting Point</div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label asp-for="PortfolioValue" class="form-label">Current Portfolio Value</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="PortfolioValue" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="AnnualReturnPercent" class="form-label">Expected Annual Return</label>
+                        <div class="input-group input-group-sm">
+                            <input asp-for="AnnualReturnPercent" class="form-control form-control-sm" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm">Update Projections</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- ═══ COMPOUND GROWTH SCENARIOS ═══ -->
+    <h5 class="section-title"><i class="bi bi-diagram-3"></i> Compound Growth Scenarios</h5>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small text-muted mb-2">
+                Starting with <strong>$@Model.PortfolioValue.ToString("N0")</strong> at <strong>@Model.AnnualReturnPercent%</strong> annual returns.
+                What happens with different contribution levels?
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Scenario</th>
+                            <th class="text-end">Monthly</th>
+                            <th class="text-end">Year 5</th>
+                            <th class="text-end">Year 10</th>
+                            <th class="text-end">Year 20</th>
+                            <th class="text-end">Year 30</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Scenarios)
+                        {
+                            <tr>
+                                <td>@row.Scenario</td>
+                                <td class="text-end">$@row.MonthlyContribution.ToString("N0")</td>
+                                <td class="text-end">$@row.Year5Balance.ToString("N0")</td>
+                                <td class="text-end">$@row.Year10Balance.ToString("N0")</td>
+                                <td class="text-end">$@row.Year20Balance.ToString("N0")</td>
+                                <td class="text-end fw-bold text-success">$@row.Year30Balance.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="insight-box mt-3">
+                <strong>💡 Key Insight:</strong> Even without contributing a single additional dollar ("Coast" scenario),
+                $@Model.PortfolioValue.ToString("N0") at @Model.AnnualReturnPercent% grows to
+                <strong>$@Model.Scenarios.FirstOrDefault()?.Year30Balance.ToString("N0")</strong> in 30 years.
+                This is the raw power of compound growth &mdash; your money multiplies itself.
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ THE PSYCHOLOGY OF COMPOUND GROWTH ═══ -->
+    <h5 class="section-title"><i class="bi bi-brain"></i> The Psychology of Compound Growth</h5>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small mb-3">
+                The math of compound growth is simple. The psychology is not. Here's what most people struggle with
+                once their portfolio crosses $100K:
+            </p>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-primary"><i class="bi bi-exclamation-triangle"></i> The Temptation to Time the Market</h6>
+                            <p class="small mb-0">
+                                When you have $20K invested, a 10% drop means losing $2K &mdash; uncomfortable but manageable.
+                                With $@Model.PortfolioValue.ToString("N0"), a 10% drop is
+                                <strong>$@Model.Drop10Percent.ToString("N0")</strong>.
+                                That number triggers emotional responses that make people sell at the worst time.
+                                The data is clear: time in market beats timing the market.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-success">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-success"><i class="bi bi-graph-up"></i> The Impatience Problem</h6>
+                            <p class="small mb-0">
+                                Compound growth is exponential, but it <em>feels</em> linear for the first several years.
+                                Most of the magic happens in the final third of your investment timeline. Warren Buffett
+                                made 99% of his wealth after age 50. The hardest part isn't starting &mdash; it's continuing
+                                when growth feels slow.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-warning">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-warning"><i class="bi bi-house"></i> Lifestyle Creep</h6>
+                            <p class="small mb-0">
+                                Reaching $100K often coincides with career growth and higher income. The temptation
+                                to upgrade your lifestyle is real. Every additional $500/month in spending is $500/month
+                                <em>not</em> compounding. At @Model.AnnualReturnPercent%, that's over
+                                <strong>$@Model.MissedGrowth20Years</strong> in missed growth over 20 years.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-info">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-info"><i class="bi bi-trophy"></i> The Comparison Trap</h6>
+                            <p class="small mb-0">
+                                Social media makes it easy to compare yourself to crypto millionaires or viral traders.
+                                Remember: consistent @Model.AnnualReturnPercent% annual returns will turn $@Model.PortfolioValue.ToString("N0")
+                                into $@Model.Scenarios.LastOrDefault()?.Year30Balance.ToString("N0") in 30 years with disciplined contributions.
+                                Boring works.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ MANAGING LARGER SWINGS ═══ -->
+    <h5 class="section-title"><i class="bi bi-activity"></i> Managing Larger Swings</h5>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small text-muted mb-2">
+                As your portfolio grows, daily dollar swings get larger &mdash; even when percentage moves are normal.
+                A "boring" 1% daily move looks very different at various portfolio sizes:
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Portfolio Size</th>
+                            <th class="text-end">±1% Day</th>
+                            <th class="text-end">±2% Day</th>
+                            <th class="text-end">±5% Day (Crash)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.DailySwings)
+                        {
+                            <tr class="@(row.PortfolioValue == Model.PortfolioValue ? "table-primary" : "")">
+                                <td class="fw-bold">@row.Label</td>
+                                <td class="text-end">±$@row.DailySwing1Pct.ToString("N0")</td>
+                                <td class="text-end">±$@row.DailySwing2Pct.ToString("N0")</td>
+                                <td class="text-end text-danger fw-bold">±$@row.DailySwing5Pct.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="warning-box mt-3">
+                <strong>⚠️ Reality Check:</strong> At $@Model.PortfolioValue.ToString("N0"), a single bad week (-5%) wipes out
+                <strong>$@Model.Drop5Percent.ToString("N0")</strong> on paper. That's normal market behavior, not a signal to sell.
+                Historically, the S&amp;P 500 has a 5%+ drop roughly 3 times per year on average. Build your psychology
+                <em>before</em> the drop happens.
+            </div>
+
+            <h6 class="fw-bold mt-3 mb-2">Strategies for Managing Volatility</h6>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <ul class="small mb-0">
+                        <li><strong>Automate contributions</strong> &mdash; remove decision-making from the equation</li>
+                        <li><strong>Don't check daily</strong> &mdash; weekly or monthly reviews are sufficient</li>
+                        <li><strong>Keep an emergency fund</strong> &mdash; 3-6 months cash prevents forced selling</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <ul class="small mb-0">
+                        <li><strong>Reframe drops as discounts</strong> &mdash; same shares at lower prices</li>
+                        <li><strong>Write down your plan</strong> &mdash; read it during market panics</li>
+                        <li><strong>Zoom out</strong> &mdash; look at 10-year charts, not hourly ones</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ STAYING THE COURSE ═══ -->
+    <h5 class="section-title"><i class="bi bi-shield-check"></i> Staying the Course</h5>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small mb-3">
+                The biggest threat to compound growth isn't a market crash &mdash; it's <em>you</em> interrupting it.
+                Here are the most common reasons people break their compounding streak, and how to avoid them:
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Threat</th>
+                            <th>What Happens</th>
+                            <th>How to Prevent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="fw-bold">Panic Selling</td>
+                            <td class="small">Sell during a crash, lock in losses, miss the recovery</td>
+                            <td class="small">Pre-commit to holding. Write an Investment Policy Statement.</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Early Withdrawal</td>
+                            <td class="small">Raid retirement accounts for short-term wants</td>
+                            <td class="small">Maintain separate liquid savings for big purchases</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Chasing Returns</td>
+                            <td class="small">Jump to hot stocks/crypto, lose principal</td>
+                            <td class="small">Keep 90% in index funds. Use 10% "play money" if needed.</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Fee Drag</td>
+                            <td class="small">High-fee funds silently erode returns</td>
+                            <td class="small">Use low-cost index funds (0.03-0.10% expense ratio)</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Tax Inefficiency</td>
+                            <td class="small">Frequent trading creates taxable events</td>
+                            <td class="small">Buy and hold. Use tax-advantaged accounts first.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="insight-box mt-3">
+                <strong>📊 The Data:</strong> A Fidelity study found their best-performing accounts belonged to investors who
+                were <em>dead</em> or had <em>forgotten</em> they had accounts. The lesson: the less you tinker, the better
+                compound growth works.
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ WHERE TO GO FROM HERE ═══ -->
+    <h5 class="section-title"><i class="bi bi-signpost-2"></i> Where to Go From Here</h5>
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="small mb-3">
+                You've hit $@Model.PortfolioValue.ToString("N0"). Congratulations &mdash; that's genuinely the hardest part.
+                Here's your roadmap for the next phases:
+            </p>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body text-center">
+                            <div class="fs-3 mb-2">🎯</div>
+                            <h6 class="fw-bold">$100K → $250K</h6>
+                            <p class="small mb-0">
+                                Keep doing exactly what got you here. Increase contributions with each raise.
+                                This phase still requires discipline &mdash; compounding is building momentum but hasn't
+                                taken over yet.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body text-center">
+                            <div class="fs-3 mb-2">🚀</div>
+                            <h6 class="fw-bold">$250K → $500K</h6>
+                            <p class="small mb-0">
+                                Growth starts to feel real. Your portfolio likely earns more some months than your paycheck.
+                                Consider tax optimization: max Roth, backdoor Roth, HSA, mega backdoor if available.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body text-center">
+                            <div class="fs-3 mb-2">🏖️</div>
+                            <h6 class="fw-bold">$500K → $1M+</h6>
+                            <p class="small mb-0">
+                                Compound growth is now your primary wealth builder. Focus shifts to asset allocation,
+                                tax-efficient withdrawal strategy planning, and defining "enough." The finish line is
+                                closer than you think.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold mt-4 mb-2">Action Items</h6>
+            <ol class="small mb-0">
+                <li><strong>Automate everything</strong> &mdash; set up automatic transfers on payday so investing happens without thinking.</li>
+                <li><strong>Increase with raises</strong> &mdash; bump contributions by 50% of every pay raise. You still get lifestyle improvement.</li>
+                <li><strong>Annual portfolio review</strong> &mdash; rebalance once per year. Not once per week.</li>
+                <li><strong>Define your number</strong> &mdash; know what "financial independence" means for you (typically 25× annual expenses).</li>
+                <li><strong>Protect the streak</strong> &mdash; adequate insurance, estate planning, and emergency fund protect your compounding engine.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="text-center mb-4">
+        <a asp-controller="CompoundGrowth" asp-action="Index" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-calculator"></i> Run the Calculator
+        </a>
+    </div>
+</div>

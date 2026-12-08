@@ -1,0 +1,252 @@
+@model PortfolioChartingViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Portfolio Charting";
+}
+
+<h1>Portfolio Charting</h1>
+<p class="text-muted">Gauge your performance by comparing against other portfolios, stocks, and indicators.</p>
+
+<form method="post" class="mb-4">
+    <h5>Your Portfolio</h5>
+    <div id="portfolio-container">
+        @if (Model.Tickers.Count > 0)
+        {
+            for (int i = 0; i < Model.Tickers.Count; i++)
+            {
+                <div class="row g-2 mb-2 portfolio-row">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" value="@Model.Tickers[i]" />
+                    </div>
+                    <div class="col-md-4">
+                        <input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" value="@(i < Model.Weights.Count ? Model.Weights[i] : 0)" />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-outline-danger btn-sm remove-row" onclick="this.closest('.portfolio-row').remove()">Remove</button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="row g-2 mb-2 portfolio-row">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" />
+                </div>
+                <div class="col-md-4">
+                    <input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row" onclick="this.closest('.portfolio-row').remove()">Remove</button>
+                </div>
+            </div>
+        }
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="addPortfolioRow()">+ Add Stock</button>
+
+    <hr class="my-3" />
+
+    <h5>Compare Against</h5>
+    <p class="text-muted small">Add stocks, ETFs, or index funds to overlay on the chart (e.g. SPY, QQQ, SCHD, VTI, GLD).</p>
+    <div id="comparison-container">
+        @if (Model.ComparisonSymbols.Count > 0)
+        {
+            foreach (var symbol in Model.ComparisonSymbols)
+            {
+                <div class="row g-2 mb-2 comparison-row">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" name="comparisonSymbols" placeholder="Symbol (e.g. SPY)" value="@symbol" />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.comparison-row').remove()">Remove</button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="row g-2 mb-2 comparison-row">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" name="comparisonSymbols" placeholder="Symbol (e.g. SPY)" value="SPY" />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.comparison-row').remove()">Remove</button>
+                </div>
+            </div>
+            <div class="row g-2 mb-2 comparison-row">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" name="comparisonSymbols" placeholder="Symbol (e.g. QQQ)" value="QQQ" />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.comparison-row').remove()">Remove</button>
+                </div>
+            </div>
+        }
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="addComparisonRow()">+ Add Comparison</button>
+
+    <hr class="my-3" />
+
+    <div class="row g-3 mb-3 align-items-end">
+        <div class="col-md-3">
+            <label for="years" class="form-label">Time Period</label>
+            @Html.DropDownList("years", new List<SelectListItem>
+            {
+                new("1 Year", "1", Model.Years == 1),
+                new("3 Years", "3", Model.Years == 3),
+                new("5 Years", "5", Model.Years == 5),
+                new("10 Years", "10", Model.Years == 10),
+                new("15 Years", "15", Model.Years == 15),
+                new("20 Years", "20", Model.Years == 20)
+            }, new { @class = "form-select", id = "years" })
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        <i class="bi bi-graph-up"></i> Generate Chart
+    </button>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+else if (Model.Series.Count > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title">Performance Comparison (@Model.Years Year@(Model.Years > 1 ? "s" : ""))</h4>
+            <p class="text-muted small">Percentage return from starting point. Hover over the chart for detailed values.</p>
+            <canvas id="chartingCanvas" style="max-height: 500px;"></canvas>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <h5>Legend</h5>
+        <div class="d-flex flex-wrap gap-3">
+            @foreach (var series in Model.Series)
+            {
+                <div class="d-flex align-items-center gap-2">
+                    <span style="display:inline-block;width:30px;height:4px;background:@series.Color;@(series.IsDashed ? "border-top:2px dashed " + series.Color + ";background:transparent;" : "")"></span>
+                    <span class="small">@series.Name</span>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function addPortfolioRow() {
+            var container = document.getElementById('portfolio-container');
+            var row = document.createElement('div');
+            row.className = 'row g-2 mb-2 portfolio-row';
+            var col1 = document.createElement('div');
+            col1.className = 'col-md-4';
+            col1.innerHTML = '<input type="text" class="form-control" name="tickers" placeholder="Ticker (e.g. SCHD)" />';
+            var col2 = document.createElement('div');
+            col2.className = 'col-md-4';
+            col2.innerHTML = '<input type="number" class="form-control" name="weights" placeholder="Weight %" step="0.1" min="0" max="100" />';
+            var col3 = document.createElement('div');
+            col3.className = 'col-md-4';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-danger btn-sm remove-row';
+            btn.textContent = 'Remove';
+            btn.addEventListener('click', function() { row.remove(); });
+            col3.appendChild(btn);
+            row.appendChild(col1);
+            row.appendChild(col2);
+            row.appendChild(col3);
+            container.appendChild(row);
+        }
+
+        function addComparisonRow() {
+            var container = document.getElementById('comparison-container');
+            var row = document.createElement('div');
+            row.className = 'row g-2 mb-2 comparison-row';
+            var col1 = document.createElement('div');
+            col1.className = 'col-md-6';
+            col1.innerHTML = '<input type="text" class="form-control" name="comparisonSymbols" placeholder="Symbol (e.g. SPY)" />';
+            var col2 = document.createElement('div');
+            col2.className = 'col-md-4';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-danger btn-sm';
+            btn.textContent = 'Remove';
+            btn.addEventListener('click', function() { row.remove(); });
+            col2.appendChild(btn);
+            row.appendChild(col1);
+            row.appendChild(col2);
+            container.appendChild(row);
+        }
+
+        @if (Model.Series.Count > 0)
+        {
+            <text>
+            var chartData = @Html.Raw(Json.Serialize(new
+            {
+                labels = Model.Labels,
+                datasets = Model.Series.Select((s, i) => new
+                {
+                    label = s.Name,
+                    data = s.Data,
+                    borderColor = s.Color,
+                    backgroundColor = i == 0 ? s.Color + "22" : "transparent",
+                    fill = i == 0,
+                    borderDash = s.IsDashed ? new[] { 5, 5 } : Array.Empty<int>(),
+                    tension = 0.3,
+                    pointRadius = 1,
+                    pointHoverRadius = 5
+                })
+            }));
+            var ctx = document.getElementById('chartingCanvas').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Portfolio vs Comparisons (% Return - @Model.Years Yr)',
+                            font: { size: 16 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                                }
+                            }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: '% Return' },
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxTicksLimit: 24,
+                                maxRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+    </script>
+}

@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "LiPi.Web",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-webapp",
+            "program": "${workspaceFolder}/.artifacts/_Bin/LiPi.Web/Debug/net10.0/LiPi.Web.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/UI/LiPi.Web",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+            },
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "dev",
+                "ASPNETCORE_URLS": "http://localhost:5145"
+            }
+        }
+    ]
+}

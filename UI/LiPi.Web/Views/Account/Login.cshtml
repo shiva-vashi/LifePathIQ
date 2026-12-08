@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Sign in";
+    var googleEnabled = ViewData["GoogleEnabled"] as bool? ?? false;
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4 text-center">
+        <h2 class="mb-4">Sign in</h2>
+
+        @if (googleEnabled)
+        {
+            <form method="post" asp-controller="Account" asp-action="ExternalLogin">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <button type="submit" class="btn btn-signin w-100">
+                    <i class="bi bi-google me-2"></i>Sign in with Google
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-warning">Sign-in isn't configured on this server yet.</div>
+        }
+    </div>
+</div>

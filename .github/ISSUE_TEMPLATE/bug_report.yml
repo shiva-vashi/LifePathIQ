@@ -1,0 +1,46 @@
+name: Bug report
+description: Something fails, crashes or gives a wrong result.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Sign-in
+        - Portfolio Analyser
+        - Portfolio Charting
+        - Bhagavad Gita
+        - Calculators
+        - Deployment
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact steps or command. Leave out secrets, tokens and personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or logs
+      description: The relevant log entries (Azure Blob Storage, or `.artifacts/logs/` locally).
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and environment
+      placeholder: Edge 131, Windows 11, local (docker compose) or Azure
+    validations:
+      required: true

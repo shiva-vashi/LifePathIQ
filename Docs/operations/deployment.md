@@ -1,0 +1,238 @@
+# Deployment Guide
+
+> **Last Updated:** 2026-12-06
+
+Production runs on **Azure Container Apps** (app `sv-dev`, resource group `sv-dev`) from the `veerendrahari/lipi-web` image on Docker Hub. Deployment is manual: `create-release.yml` only creates a GitHub release, it doesn't build or deploy.
+
+To create the GitHub release, run **Actions → Create Release → Run workflow** with a Semantic Version without the `v` (for example `1.4.0`, or `1.4.0-rc.1` with release type *prerelease*) and the Change Request number. Stable releases come from `main` only, and pre-releases from `main` or `stage`. The workflow fails if the tag already exists, runs the build and tests on the commit to tag, and puts the matching `CHANGELOG.md` section in the release notes: `## [<version>]` if there is one, otherwise `## [Unreleased]`. Release tags (`v1.4.0`) are separate from the Docker image tags (`v4`).
+
+The app can also run on any Docker host with `docker compose`; see [Alternative: Docker host](#alternative-docker-host). To run the container on your own machine, see [Docker Compose Guide → Running locally](../docker/docker-compose.md#running-locally).
+
+## Prerequisites
+
+- Docker, signed in to Docker Hub (`docker login`)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), signed in to the subscription that holds `sv-dev` (see [Sign in to Azure](#sign-in-to-azure))
+- The Container App's managed identity has these roles on the storage account:
+  - *Storage Blob Data Contributor*: Gita verses, logs, Data Protection keys
+  - *Storage Table Data Contributor*: Gita comments
+- A Google OAuth client with `https://<your-domain>/signin-google` as a redirect URI. See the [Google sign-in guide](../guides/google-sign-in.md).
+
+## Sign in to Azure
+
+```powershell
+winget install -e --id Microsoft.AzureCLI
+```
+
+Open a **new** terminal after installing, so `az` is on the path. The tenant requires multi-factor authentication, so sign in to it directly:
+
+```powershell
+az login --tenant 641aa4fb-a00c-4079-a3a6-30822a57d655
+```
+
+If the sign-in window doesn't open or fails, use a device code:
+
+```powershell
+az login --tenant 641aa4fb-a00c-4079-a3a6-30822a57d655 --use-device-code
+```
+
+Check the subscription, and switch if it isn't the one that holds `sv-dev`:
+
+```powershell
+az account show --query "{name:name, id:id}" -o table
+```
+
+```powershell
+az account set --subscription <subscription-id>
+```
+
+## How settings reach the Container App
+
+`docker-compose.yml` and `secrets.json` are **not used** on Container Apps. Settings are set on the app itself:
+
+| Kind | Where it lives | How to set it |
+|------|----------------|---------------|
+| Non-secret settings (`.env.prod`) | Container App environment variables | `Scripts/deploy-env.ps1` |
+| Secrets (Google client ID and secret, Finnhub key) | Container App secrets, referenced by environment variables with `secretref:` | `az containerapp secret set`, once and whenever a value changes |
+| Allowlists (`LIPI_GITA_ALLOWED_EMAILS`, `LIPI_PORTFOLIO_ALLOWED_EMAILS`) | Container App environment variables | `az containerapp update --set-env-vars` |
+
+## First-time setup: secrets and allowlists
+
+Do this once, before the first release that uses Sign in with Google. Repeat the relevant command when a secret rotates or the allowlists change.
+
+The commands below read the values from your local `UI/LiPi.Web/secrets.json`, so fill that in first and nothing secret is typed or shown. Run them from the repository root, in one terminal so `$s` carries over.
+
+1. Load the local secrets file:
+
+   ```powershell
+   $s = Get-Content UI\LiPi.Web\secrets.json -Raw | ConvertFrom-Json
+   ```
+
+2. Store the secrets on the app. Secret names must be lowercase letters, digits and `-`:
+
+   ```powershell
+   az containerapp secret set -n sv-dev -g sv-dev --secrets "google-client-id=$($s.LIPI_GOOGLE_CLIENT_ID)" "google-client-secret=$($s.LIPI_GOOGLE_CLIENT_SECRET)" "finnhub-api-key=$($s.LIPI_FINNHUB_API_KEY)"
+   ```
+
+3. Point the environment variables at the secrets, and copy the allowlists:
+
+   ```powershell
+   az containerapp update -n sv-dev -g sv-dev --set-env-vars LIPI_GOOGLE_CLIENT_ID=secretref:google-client-id LIPI_GOOGLE_CLIENT_SECRET=secretref:google-client-secret LIPI_FINNHUB_API_KEY=secretref:finnhub-api-key "LIPI_GITA_ALLOWED_EMAILS=$($s.LIPI_GITA_ALLOWED_EMAILS)" "LIPI_PORTFOLIO_ALLOWED_EMAILS=$($s.LIPI_PORTFOLIO_ALLOWED_EMAILS)"
+   ```
+
+4. Remove settings the app no longer uses, if they're still set:
+
+   ```powershell
+   az containerapp update -n sv-dev -g sv-dev --remove-env-vars LIPI_LOGIN_PASSWORD
+   ```
+
+The app reads these values at startup. Changing a secret value alone doesn't restart the app: run `az containerapp update` (for example step 3 again), or [restart the active revision](#restart-without-a-release), to pick it up.
+
+## Release steps
+
+Run these from the repository root, in one terminal so `$live` and `$tag` carry over.
+
+### 1. Find the live tag and pick the next one
+
+```powershell
+$live = az containerapp show -n sv-dev -g sv-dev --query "properties.template.containers[0].image" -o tsv
+```
+
+```powershell
+$tag = "v" + ([int]($live -replace '.*:v', '') + 1)
+```
+
+`$live` is kept for rollback. For example, a live `docker.io/veerendrahari/lipi-web:v3` gives `$tag = "v4"`.
+
+> **Image name:** releases up to `v2` were published as `veerendrahari/webapp1`. From `v3` on, the image is `veerendrahari/lipi-web`. The tag numbering carries on across the rename, so a live `webapp1:v2` gives `$tag = "v3"`. Docker Hub creates the `lipi-web` repository on the first push.
+
+### 2. Build and push the image
+
+```powershell
+docker build -f UI/LiPi.Web/Dockerfile -t "veerendrahari/lipi-web:$tag" .
+```
+
+```powershell
+docker login
+```
+
+```powershell
+docker push "veerendrahari/lipi-web:$tag"
+```
+
+The image never contains `secrets.json`: it is excluded by `.dockerignore` and from publish output.
+
+> **Don't use `docker compose push` for releases.** `docker-compose.yml` tags the image `v1`, so it would overwrite that tag on Docker Hub with your local build and break rollback to it.
+
+### 3. Switch the app to the new image
+
+This is the step that updates the server:
+
+```powershell
+az containerapp update -n sv-dev -g sv-dev --image "docker.io/veerendrahari/lipi-web:$tag"
+```
+
+No separate restart is needed: every `az containerapp update` (new image or changed environment variables) starts a new revision with fresh containers and moves traffic to it.
+
+### 4. Sync non-secret settings
+
+Only needed when `.env.prod` changed:
+
+```powershell
+./Scripts/deploy-env.ps1 -AppName sv-dev -ResourceGroup sv-dev -EnvFile .env.prod
+```
+
+### 5. Verify
+
+```powershell
+curl.exe https://www.shiva-vashi.com/health
+```
+
+```powershell
+curl.exe https://www.shiva-vashi.com/health/ready
+```
+
+Check that the new revision is active and takes the traffic:
+
+```powershell
+az containerapp revision list -n sv-dev -g sv-dev --query "[].{name:name, active:properties.active, traffic:properties.trafficWeight, image:properties.template.containers[0].image, created:properties.createdTime}" -o table
+```
+
+Then in a browser:
+
+- [ ] **Sign in** → **Sign in with Google** returns you signed in, with your name in the top bar.
+- [ ] **Bhagavad Gita** shows verses, and a posted comment appears under your Google name.
+- [ ] **Portfolio Analyser** opens for an allowlisted email and shows *Access denied* for others.
+
+## Troubleshooting a release
+
+| Symptom | Fix |
+|---------|-----|
+| Google shows `redirect_uri_mismatch` with an `http://` address | The app doesn't trust the Container Apps ingress proxy, so it thinks requests are plain HTTP. `LIPI_FORCE_HTTPS_SCHEME` isn't `true` on the app, so it sees the plain-HTTP last hop from the Container Apps proxy. It's set in `.env.prod`, so run step 4 (`deploy-env.ps1`), or set it directly: `az containerapp update -n sv-dev -g sv-dev --set-env-vars LIPI_FORCE_HTTPS_SCHEME=true`. Needs image `v3` or later. |
+| Google shows `redirect_uri_mismatch` with an `https://` address | Add exactly that address to the OAuth client. Add both `www` and bare-domain addresses if the site answers on both. |
+| Login page says sign-in isn't configured | The Google secrets aren't set or not referenced. Repeat [first-time setup](#first-time-setup-secrets-and-allowlists) steps 1–3. |
+| Only test users can sign in | The Google consent screen is still in *Testing*. Click **Publish app** under **Audience**. |
+| Gita shows "unavailable" messages | The managed identity is missing a storage role (see [Prerequisites](#prerequisites)). |
+
+More in the [Troubleshooting guide](../guides/troubleshooting.md).
+
+## Rollback
+
+Switch back to the image noted in step 1:
+
+```powershell
+az containerapp update -n sv-dev -g sv-dev --image $live
+```
+
+In a new terminal `$live` is gone; give the image instead, for example:
+
+```powershell
+az containerapp update -n sv-dev -g sv-dev --image docker.io/veerendrahari/lipi-web:v3
+```
+
+To roll back to `v2` or earlier, use the old image name, for example `docker.io/veerendrahari/webapp1:v2`.
+
+Secrets and environment variables aren't tied to the image, so they stay as they are.
+
+## Restart without a release
+
+Needed only after changing a secret value on its own (`az containerapp secret set`), which doesn't restart anything:
+
+```powershell
+az containerapp revision restart -n sv-dev -g sv-dev --revision $(az containerapp show -n sv-dev -g sv-dev --query "properties.latestRevisionName" -o tsv)
+```
+
+## Data Protection keys
+
+In production the keys that encrypt sign-in cookies are stored in Azure Blob Storage (`data-protection-keys/keys.xml` in the `LIPI_BLOB_CONTAINER_NAME` container), so signed-in users stay signed in across restarts and new revisions. Don't delete that blob: everyone would be signed out.
+
+## Alternative: Docker host
+
+To run on your own server instead of Container Apps:
+
+1. Put production values in `UI/LiPi.Web/secrets.json` on the host (copy `secrets.template.json`) and restrict it to the deploying user (`chmod 600`). `docker-compose.yml` mounts it read-only at `/run/secrets/lipi_secrets` and sets `LIPI_SECRETS_PATH`:
+
+   ```json
+   {
+     "LIPI_FINNHUB_API_KEY": "<your-finnhub-key>",
+     "LIPI_GOOGLE_CLIENT_ID": "<google-oauth-client-id>",
+     "LIPI_GOOGLE_CLIENT_SECRET": "<google-oauth-client-secret>",
+     "LIPI_PORTFOLIO_ALLOWED_EMAILS": "you@example.com",
+     "LIPI_GITA_ALLOWED_EMAILS": "you@example.com"
+   }
+   ```
+
+2. Give the host access to Azure Storage. Outside Azure there is no managed identity, so set `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` for a service principal with the storage roles above. Without Azure access, Data Protection fails in production mode and form pages return 500.
+3. Put a TLS-terminating reverse proxy in front of port 8080 that sends `X-Forwarded-Proto: https`.
+4. Start it:
+
+   ```powershell
+   docker compose up -d
+   ```
+
+5. Roll back by changing the `image:` tag in `docker-compose.yml` and running `docker compose up -d` again.
+
+## Related
+
+- [Configuration Reference](../reference/configuration.md): every `LIPI_*` setting
+- [Google sign-in guide](../guides/google-sign-in.md)
+- [Docker Compose Guide](../docker/docker-compose.md)

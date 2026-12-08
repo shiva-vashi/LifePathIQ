@@ -1,0 +1,8 @@
+{
+    // VS Code prompts to install these when the folder is opened.
+    // C# Dev Kit provides the Testing panel for the xUnit projects (and installs the C# extension).
+    "recommendations": [
+        "ms-dotnettools.csdevkit",
+        "ms-dotnettools.csharp"
+    ]
+}

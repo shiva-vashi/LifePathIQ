@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Access denied";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <h2>Access denied</h2>
+        <p class="text-muted">
+            You're signed in as <strong>@User.Identity?.Name</strong>, but this page is only open to invited accounts.
+        </p>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to home</a>
+    </div>
+</div>

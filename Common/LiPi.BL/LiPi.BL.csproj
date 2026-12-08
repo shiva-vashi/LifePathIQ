@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LiPi.Dto\LiPi.Dto.csproj" />
+    <ProjectReference Include="..\LiPi.Logging\LiPi.Logging.csproj" />
+    <ProjectReference Include="..\LiPi.Sa\LiPi.Sa.csproj" />
+  </ItemGroup>
+
+</Project>

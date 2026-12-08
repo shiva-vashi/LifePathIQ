@@ -1,0 +1,481 @@
+@model CompoundGrowthViewModel
+
+@{
+    ViewData["Title"] = "Compound Growth After $100K";
+}
+
+<style>
+    .cg label { font-size: .8rem; margin-bottom: 2px; }
+    .cg .input-group-text { font-size: .8rem; padding: .2rem .5rem; }
+    .cg .form-control-sm { font-size: .8rem; }
+    .cg .card-header { padding: .4rem .75rem; font-size: .85rem; }
+    .cg .card-body { padding: .5rem .75rem; }
+    .cg .table { font-size: .8rem; }
+    .cg .section-title { font-size: 1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: .5rem; }
+    .cg .crossover-row { background-color: #d4edda !important; }
+    .cg .multiplier-select { font-size: .8rem; padding: .2rem .4rem; text-align: center; background-image: none; appearance: none; -webkit-appearance: none; }
+</style>
+
+<div class="cg" style="max-width: 1200px;">
+    <h4 class="mb-1">Compound Growth After $100K</h4>
+    <p class="text-muted small mb-3">
+        Why $100K is the hardest milestone &mdash; and how compound growth accelerates from there.
+    </p>
+
+    <form method="post">
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionParams" style="cursor:pointer;">
+                <i class="bi bi-sliders"></i> Parameters
+            </div>
+            <div class="collapse show" id="sectionParams">
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-2">
+                        <label asp-for="InitialInvestmentDisplay" class="form-label">Starting Amount</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="InitialInvestmentDisplay" class="form-control form-control-sm" />
+                            <select asp-for="InitialInvestmentMultiplier" class="form-select form-select-sm multiplier-select" style="max-width:45px; flex:0 0 45px; padding-left:2px; padding-right:2px;">
+                                <option value="1">—</option>
+                                <option value="1000">K</option>
+                                <option value="1000000">M</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="TargetAmountDisplay" class="form-label">Target Goal</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="TargetAmountDisplay" class="form-control form-control-sm" />
+                            <select asp-for="TargetAmountMultiplier" class="form-select form-select-sm multiplier-select" style="max-width:45px; flex:0 0 45px; padding-left:2px; padding-right:2px;">
+                                <option value="1">—</option>
+                                <option value="1000">K</option>
+                                <option value="1000000">M</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="MonthlyContributionDisplay" class="form-label">Monthly Contribution</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="MonthlyContributionDisplay" class="form-control form-control-sm" />
+                            <select asp-for="MonthlyContributionMultiplier" class="form-select form-select-sm multiplier-select" style="max-width:45px; flex:0 0 45px; padding-left:2px; padding-right:2px;">
+                                <option value="1">—</option>
+                                <option value="1000">K</option>
+                                <option value="1000000">M</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="AnnualReturnPercent" class="form-label">Annual Return</label>
+                        <div class="input-group input-group-sm">
+                            <input asp-for="AnnualReturnPercent" class="form-control form-control-sm" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="ProjectionYears" class="form-label">Years</label>
+                        <input asp-for="ProjectionYears" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="mt-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm">Calculate</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.querySelectorAll('.cg .collapse:not(#sectionParams)').forEach(el => new bootstrap.Collapse(el, {toggle:false}).show())">Expand All</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.querySelectorAll('.cg .collapse:not(#sectionParams)').forEach(el => new bootstrap.Collapse(el, {toggle:false}).hide())">Collapse All</button>
+                </div>
+            </div>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.FreeMoneyTable.Count > 0)
+    {
+        <!-- ═══ BEFORE vs. AFTER $100K ═══ -->
+        <h5 class="section-title"><i class="bi bi-arrow-left-right"></i> Path from $@Model.InitialInvestment.ToString("N0") to $@Model.TargetAmount.ToString("N0")</h5>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionPath" style="cursor:pointer;">
+                Milestone Breakdown
+            </div>
+            <div class="collapse show" id="sectionPath">
+            <div class="card-body">
+                <p class="small text-muted mb-2">
+                    How long each chunk of money takes to accumulate (saving $@Model.MonthlyContribution.ToString("N0")/mo at @Model.AnnualReturnPercent% returns):
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Milestone</th>
+                                <th class="text-end">Segment</th>
+                                <th class="text-end">Total</th>
+                                <th>Insight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.BeforeAfter.Rows)
+                            {
+                                <tr class="@(row.IsAfterInitial ? "table-success" : "")">
+                                    <td>@row.FromLabel &rarr; @row.ToLabel</td>
+                                    <td class="text-end">@row.Years yr</td>
+                                    <td class="text-end fw-bold">@row.CumulativeYears yr</td>
+                                    <td class="text-muted small">@row.Insight</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- ═══ MONTHLY "FREE MONEY" EQUIVALENT ═══ -->
+        <h5 class="section-title"><i class="bi bi-cash-coin"></i> Monthly "Free Money" Equivalent</h5>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionFreeMoney" style="cursor:pointer;">
+                Interest Your Money Generates
+            </div>
+            <div class="collapse" id="sectionFreeMoney">
+            <div class="card-body">
+                <p class="small text-muted mb-2">
+                    How much interest your $@Model.InitialInvestment.ToString("N0") generates each year at @Model.AnnualReturnPercent% &mdash; without any contributions:
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Year</th>
+                                <th class="text-end">Balance</th>
+                                <th class="text-end">Annual Interest</th>
+                                <th class="text-end">Monthly Equivalent</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.FreeMoneyTable)
+                            {
+                                <tr>
+                                    <td>@row.Year</td>
+                                    <td class="text-end">$@row.Balance.ToString("N0")</td>
+                                    <td class="text-end text-success">$@row.AnnualInterest.ToString("N0")</td>
+                                    <td class="text-end fw-bold">$@row.MonthlyEquivalent.ToString("N0")/mo</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- ═══ PROJECTIONS ═══ -->
+        <h5 class="section-title"><i class="bi bi-graph-up-arrow"></i> Projections: $@Model.InitialInvestment.ToString("N0") Growing Over Time</h5>
+        <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered mb-0 small">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Scenario</th>
+                        <th class="text-end">Final Balance (@Model.ProjectionYears yr)</th>
+                        <th class="text-end">Total Contributions</th>
+                        <th class="text-end">Total Growth</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var projNoneLast = Model.ProjectionNoContributions.LastOrDefault();
+                        var projUserLast = Model.ProjectionUserContributions.LastOrDefault();
+                        var proj1kLast = Model.Projection1kContributions.LastOrDefault();
+                        var proj2kLast = Model.Projection2kContributions.LastOrDefault();
+                    }
+                    <tr>
+                        <td>No contributions</td>
+                        <td class="text-end fw-bold text-primary">$@(projNoneLast?.Balance.ToString("N0") ?? "—")</td>
+                        <td class="text-end">$@(projNoneLast?.TotalContributions.ToString("N0") ?? "0")</td>
+                        <td class="text-end text-success">$@(projNoneLast?.TotalGrowth.ToString("N0") ?? "—")</td>
+                    </tr>
+                    <tr class="table-info">
+                        <td><strong>$@Model.MonthlyContribution.ToString("N0")/mo (Your Rate)</strong></td>
+                        <td class="text-end fw-bold text-primary">$@(projUserLast?.Balance.ToString("N0") ?? "—")</td>
+                        <td class="text-end">$@(projUserLast?.TotalContributions.ToString("N0") ?? "0")</td>
+                        <td class="text-end text-success">$@(projUserLast?.TotalGrowth.ToString("N0") ?? "—")</td>
+                    </tr>
+                    <tr>
+                        <td>$1,000/mo</td>
+                        <td class="text-end fw-bold text-primary">$@(proj1kLast?.Balance.ToString("N0") ?? "—")</td>
+                        <td class="text-end">$@(proj1kLast?.TotalContributions.ToString("N0") ?? "0")</td>
+                        <td class="text-end text-success">$@(proj1kLast?.TotalGrowth.ToString("N0") ?? "—")</td>
+                    </tr>
+                    <tr>
+                        <td>$2,000/mo</td>
+                        <td class="text-end fw-bold text-primary">$@(proj2kLast?.Balance.ToString("N0") ?? "—")</td>
+                        <td class="text-end">$@(proj2kLast?.TotalContributions.ToString("N0") ?? "0")</td>
+                        <td class="text-end text-success">$@(proj2kLast?.TotalGrowth.ToString("N0") ?? "—")</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- No contributions -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#projNone" style="cursor:pointer;">
+                Without Additional Contributions (@Model.AnnualReturnPercent% Returns)
+            </div>
+            <div class="collapse" id="projNone">
+                <div class="card-body p-0">
+                    @await Html.PartialAsync("_ProjectionTable", Model.ProjectionNoContributions)
+                </div>
+            </div>
+        </div>
+
+        <!-- User's monthly rate -->
+        <div class="card mb-2 border-info">
+            <div class="card-header fw-bold bg-info bg-opacity-10" data-bs-toggle="collapse" data-bs-target="#projUser" style="cursor:pointer;">
+                With $@Model.MonthlyContribution.ToString("N0")/Month Contributions — Your Rate (@Model.AnnualReturnPercent% Returns)
+            </div>
+            <div class="collapse" id="projUser">
+                <div class="card-body p-0">
+                    @await Html.PartialAsync("_ProjectionTable", Model.ProjectionUserContributions)
+                </div>
+            </div>
+        </div>
+
+        <!-- $1,000/mo -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#proj1k" style="cursor:pointer;">
+                With $1,000/Month Contributions (@Model.AnnualReturnPercent% Returns)
+            </div>
+            <div class="collapse" id="proj1k">
+                <div class="card-body p-0">
+                    @await Html.PartialAsync("_ProjectionTable", Model.Projection1kContributions)
+                </div>
+            </div>
+        </div>
+
+        <!-- $2,000/mo -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#proj2k" style="cursor:pointer;">
+                With $2,000/Month Contributions (@Model.AnnualReturnPercent% Returns)
+            </div>
+            <div class="collapse" id="proj2k">
+                <div class="card-body p-0">
+                    @await Html.PartialAsync("_ProjectionTable", Model.Projection2kContributions)
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ TIME BETWEEN MILESTONES ═══ -->
+        <h5 class="section-title"><i class="bi bi-speedometer2"></i> Time Between Milestones Accelerates</h5>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionMilestones" style="cursor:pointer;">
+                From $@Model.InitialInvestment.ToString("N0") to Each Milestone (Saving $@Model.MonthlyContribution.ToString("N0")/mo)
+            </div>
+            <div class="collapse" id="sectionMilestones">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Milestone</th>
+                                <th class="text-end">Years from Start</th>
+                                <th class="text-end">Years from Previous</th>
+                                <th>Acceleration</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.MilestoneTimeline.Count; i++)
+                            {
+                                var ms = Model.MilestoneTimeline[i];
+                                var faster = i > 0 && ms.YearsFromPrevious < Model.MilestoneTimeline[i - 1].YearsFromPrevious;
+                                <tr class="@(faster ? "table-success" : "")">
+                                    <td class="fw-bold">@ms.Label</td>
+                                    <td class="text-end">@ms.YearsFromStart yr</td>
+                                    <td class="text-end">@ms.YearsFromPrevious yr</td>
+                                    <td>
+                                        @if (faster)
+                                        {
+                                            <span class="badge bg-success">⚡ Faster</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Visualization Chart -->
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionChart" style="cursor:pointer;">
+                <i class="bi bi-bar-chart"></i> Visualizing the Acceleration
+            </div>
+            <div class="collapse" id="sectionChart">
+            <div class="card-body">
+                <canvas id="milestoneChart" height="80"></canvas>
+            </div>
+            </div>
+        </div>
+
+        <!-- ═══ RULE OF 72: DOUBLING TIMELINE ═══ -->
+        <h5 class="section-title"><i class="bi bi-arrow-repeat"></i> The Rule of 72: When Your Money Doubles</h5>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionDoubling" style="cursor:pointer;">
+                Your $@Model.InitialInvestment.ToString("N0") Doubling Timeline
+            </div>
+            <div class="collapse" id="sectionDoubling">
+            <div class="card-body">
+                <p class="small text-muted mb-2">
+                    At @Model.AnnualReturnPercent% returns, money doubles roughly every @Model.RuleOf72Years years (Rule of 72).
+                    With contributions, it's even faster:
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Doubling</th>
+                                <th class="text-end">Target Amount</th>
+                                <th class="text-end">Reached at Year</th>
+                                <th class="text-end">Years to Double</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.DoublingTimeline)
+                            {
+                                <tr>
+                                    <td>@d.DoublingNumber×</td>
+                                    <td class="text-end">$@d.Amount.ToString("N0")</td>
+                                    <td class="text-end">Year @d.Year</td>
+                                    <td class="text-end fw-bold text-success">@d.YearsToDouble yr</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- ═══ CROSSOVER ANALYSIS ═══ -->
+        <h5 class="section-title"><i class="bi bi-lightning-charge"></i> Where Growth Exceeds Contributions</h5>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionCrossover" style="cursor:pointer;">
+                Crossover Analysis (@Model.AnnualReturnPercent% Returns)
+            </div>
+            <div class="collapse" id="sectionCrossover">
+            <div class="card-body">
+                @if (Model.CrossoverYear.HasValue)
+                {
+                    <div class="alert alert-success py-2 mb-2">
+                        <strong>🎯 Year @Model.CrossoverYear:</strong> Your annual investment growth exceeds your annual contributions
+                        ($@Model.AnnualContributions.ToString("N0")). From here, your money works harder than you do.
+                    </div>
+                }
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Year</th>
+                                <th class="text-end">Annual Contributions</th>
+                                <th class="text-end">Annual Growth</th>
+                                <th class="text-end">Difference</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.CrossoverTable.Take(20))
+                            {
+                                <tr class="@(row.GrowthExceedsContributions ? "crossover-row" : "")">
+                                    <td>@row.Year</td>
+                                    <td class="text-end">$@row.AnnualContributions.ToString("N0")</td>
+                                    <td class="text-end">$@row.AnnualGrowth.ToString("N0")</td>
+                                    <td class="text-end @(row.GrowthExceedsContributions ? "text-success fw-bold" : "text-danger")">
+                                        @((row.AnnualGrowth - row.AnnualContributions) >= 0 ? "+" : "")$@((row.AnnualGrowth - row.AnnualContributions).ToString("N0"))
+                                    </td>
+                                    <td>
+                                        @if (row.GrowthExceedsContributions)
+                                        {
+                                            <span class="badge bg-success">Growth wins</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Saving more</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- ═══ WHAT THIS MEANS ═══ -->
+        <div class="card mb-3">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionTakeaways" style="cursor:pointer;">
+                <i class="bi bi-lightbulb"></i> What This Means
+            </div>
+            <div class="collapse" id="sectionTakeaways">
+            <div class="card-body">
+                <ul class="mb-0 small">
+                    <li><strong>$100K is the hardest milestone</strong> &mdash; it requires the most time and discipline because you have little compounding working for you.</li>
+                    <li><strong>After $100K, every $100K comes faster</strong> &mdash; your base is large enough that compound returns do meaningful work.</li>
+                    <li><strong>Your money becomes your best "employee"</strong> &mdash;
+                        @if (Model.CrossoverYear.HasValue)
+                        {
+                            <span>by Year @Model.CrossoverYear, it earns more annually than you contribute.</span>
+                        }
+                        else
+                        {
+                            <span>eventually it earns more annually than you contribute.</span>
+                        }
+                    </li>
+                    <li><strong>The Rule of 72 applies</strong> &mdash; at @Model.AnnualReturnPercent%, your portfolio doubles roughly every @Model.RuleOf72Years years (faster with contributions).</li>
+                    <li><strong>Consistency is key</strong> &mdash; regular monthly contributions combined with time create exponential wealth.</li>
+                    <li><strong>Don't interrupt compounding</strong> &mdash; withdrawals before the crossover point significantly delay financial freedom.</li>
+                </ul>
+            </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (Model.MilestoneTimeline.Count > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            const ctx = document.getElementById('milestoneChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [@Html.Raw(string.Join(",", Model.MilestoneTimeline.Select(m => $"'{m.Label}'")))],
+                    datasets: [{
+                        label: 'Years from Previous Milestone',
+                        data: [@string.Join(",", Model.MilestoneTimeline.Select(m => m.YearsFromPrevious))],
+                        backgroundColor: [@Html.Raw(string.Join(",", Model.MilestoneTimeline.Select((m, i) =>
+                            i > 0 && m.YearsFromPrevious < Model.MilestoneTimeline[i-1].YearsFromPrevious
+                                ? "'rgba(25, 135, 84, 0.7)'"
+                                : "'rgba(54, 162, 235, 0.6)'")))],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Years Between Each $100K Milestone (Less = Faster)' }
+                    },
+                    scales: {
+                        y: { title: { display: true, text: 'Years' }, beginAtZero: true }
+                    }
+                }
+            });
+        </script>
+    }
+    }
+
+
+
+
+
+
+

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup>  <UserSecretsId>9dcaf592-ffce-43de-bf19-80cfecf6dafb</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
+  </ItemGroup>
+
+  <!-- Secrets stay in the project folder (the content root at dev time) and are never copied
+       to build output, publish output, or the Docker image. Production mounts its own file. -->
+  <ItemGroup>
+    <Content Update="secrets.json;secrets.template.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Common\LiPi.BL\LiPi.BL.csproj" />
+    <ProjectReference Include="..\..\Common\LiPi.Dto\LiPi.Dto.csproj" />
+    <ProjectReference Include="..\..\Common\LiPi.FuncHelper\LiPi.FuncHelper.csproj" />
+    <ProjectReference Include="..\..\Common\LiPi.Sa\LiPi.Sa.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\data\" />
+  </ItemGroup>
+
+</Project>

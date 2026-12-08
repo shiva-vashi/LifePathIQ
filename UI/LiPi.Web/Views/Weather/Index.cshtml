@@ -1,0 +1,275 @@
+@model WeatherViewModel
+
+@{
+    ViewData["Title"] = "Weather";
+
+    string GetWeatherEmoji(int? code) => code switch
+    {
+        0 => "☀️",
+        1 => "🌤️",
+        2 => "⛅",
+        3 => "☁️",
+        45 or 48 => "🌫️",
+        51 or 53 or 55 => "🌦️",
+        61 or 63 or 65 => "🌧️",
+        66 or 67 => "🧊",
+        71 or 73 or 75 => "❄️",
+        77 => "🌨️",
+        80 or 81 or 82 => "🌧️",
+        85 or 86 => "🌨️",
+        95 => "⛈️",
+        96 or 99 => "⛈️",
+        _ => "🌡️"
+    };
+
+    string GetWindDirectionLabel(int? degrees) => degrees switch
+    {
+        null => "—",
+        >= 0 and < 23 => "N",
+        >= 23 and < 68 => "NE",
+        >= 68 and < 113 => "E",
+        >= 113 and < 158 => "SE",
+        >= 158 and < 203 => "S",
+        >= 203 and < 248 => "SW",
+        >= 248 and < 293 => "W",
+        >= 293 and < 338 => "NW",
+        _ => "N"
+    };
+
+    string GetUvLevel(double? uv) => uv switch
+    {
+        null => "—",
+        < 3 => "Low",
+        < 6 => "Moderate",
+        < 8 => "High",
+        < 11 => "Very High",
+        _ => "Extreme"
+    };
+
+    string FormatTime(string? isoTime)
+    {
+        if (string.IsNullOrEmpty(isoTime)) return "—";
+        if (DateTime.TryParse(isoTime, out var dt))
+            return dt.ToString("h:mm tt");
+        return isoTime;
+    }
+}
+
+<h4 class="mb-3"><i class="bi bi-cloud-sun"></i> Weather Lookup</h4>
+
+<form method="post" class="mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-auto">
+            <label for="zipCode" class="form-label">Zip Code / City Name</label>
+            <input type="text" class="form-control" id="zipCode" name="zipCode" value="@Model.ZipCode" placeholder="e.g. 90210 or Dallas" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Get Weather</button>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @Model.ErrorMessage</div>
+}
+else if (Model.Location is not null)
+{
+    <div class="row g-3 mb-4">
+        <!-- Main weather card -->
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h2 class="mb-0">@Model.Location</h2>
+                    <small class="text-muted">@Model.County, @Model.State, @Model.Country</small>
+                    <div class="mt-1">
+                        <span class="badge bg-info text-dark"><i class="bi bi-clock"></i> Local Time: @FormatTime(Model.LocalTime)</span>
+                    </div>
+                    <div class="my-3">
+                        <span style="font-size: 3rem;">@GetWeatherEmoji(Model.WeatherCode)</span>
+                    </div>
+                    <h1 class="display-4 fw-bold mb-0">@Model.TemperatureFahrenheit&deg;F</h1>
+                    <p class="text-muted mb-1">Feels like @Model.ApparentTemperatureFahrenheit&deg;F</p>
+                    <span class="badge bg-secondary fs-6">@Model.Description</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details grid -->
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title fw-bold mb-3"><i class="bi bi-info-circle"></i> Current Details</h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Humidity</small>
+                                <strong>@Model.Humidity%</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Dew Point</small>
+                                <strong>@Model.DewPointFahrenheit&deg;F</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Wind</small>
+                                <strong>@Model.WindSpeedMph mph @GetWindDirectionLabel(Model.WindDirection)</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Gusts</small>
+                                <strong>@Model.WindGustMph mph</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Pressure</small>
+                                <strong>@Model.SurfacePressure hPa</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Visibility</small>
+                                <strong>@(Model.Visibility.HasValue ? $"{Model.Visibility / 1000.0:F1} km" : "—")</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">UV Index</small>
+                                <strong>@Model.UvIndex (@GetUvLevel(Model.UvIndex))</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-body-secondary rounded text-center">
+                                <small class="text-muted d-block">Precipitation</small>
+                                <strong>@Model.Precipitation mm</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sunrise/Sunset -->
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+            <div class="col">
+                <div class="card border-0 shadow-sm text-center">
+                    <div class="card-body">
+                        <i class="bi bi-sunrise text-warning" style="font-size:1.5rem;"></i>
+                        <p class="mb-0 mt-1"><small class="text-muted">Sunrise</small></p>
+                        <strong>@FormatTime(Model.Sunrise)</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="bi bi-sunset text-danger" style="font-size:1.5rem;"></i>
+                    <p class="mb-0 mt-1"><small class="text-muted">Sunset</small></p>
+                    <strong>@FormatTime(Model.Sunset)</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="bi bi-geo-alt text-primary" style="font-size:1.5rem;"></i>
+                    <p class="mb-0 mt-1"><small class="text-muted">Coordinates</small></p>
+                    <strong>@Model.Latitude?.ToString("F2"), @Model.Longitude?.ToString("F2")</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="bi bi-clock text-info" style="font-size:1.5rem;"></i>
+                    <p class="mb-0 mt-1"><small class="text-muted">Timezone</small></p>
+                    <strong>@Model.Timezone</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.WeeklyForecast.Count > 0)
+    {
+        <h5 class="fw-bold mb-3"><i class="bi bi-calendar-week"></i> 7-Day Forecast</h5>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-7 g-2 mb-4">
+            @foreach (var day in Model.WeeklyForecast)
+            {
+                <div class="col">
+                    <div class="card border-0 shadow-sm text-center h-100">
+                        <div class="card-body p-2">
+                            <strong class="d-block">@day.Date.ToString("ddd")</strong>
+                            <small class="text-muted">@day.Date.ToString("MMM d")</small>
+                            <div class="my-2" style="font-size:1.5rem;">@GetWeatherEmoji(day.WeatherCode)</div>
+                            <div>
+                                <span class="text-danger fw-bold">@day.MaxTemperatureFahrenheit&deg;</span>
+                                <span class="text-muted">/</span>
+                                <span class="text-primary">@day.MinTemperatureFahrenheit&deg;</span>
+                            </div>
+                            <small class="text-muted d-block mt-1">
+                                <i class="bi bi-wind"></i> @day.MaxWindSpeedMph mph
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="bi bi-droplet"></i> @day.PrecipitationSum mm
+                            </small>
+                            @if (day.UvIndexMax.HasValue)
+                            {
+                                <small class="text-muted d-block">
+                                    UV @day.UvIndexMax?.ToString("F0")
+                                </small>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Detailed table (collapsible) -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#forecastTable" style="cursor:pointer;">
+                <i class="bi bi-table"></i> Detailed Forecast Table
+            </div>
+            <div class="collapse" id="forecastTable">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Date</th>
+                                <th>Conditions</th>
+                                <th class="text-end">High</th>
+                                <th class="text-end">Low</th>
+                                <th class="text-end">Wind</th>
+                                <th class="text-end">Precip</th>
+                                <th class="text-end">UV</th>
+                                <th>Sunrise</th>
+                                <th>Sunset</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var day in Model.WeeklyForecast)
+                            {
+                                <tr>
+                                    <td>@day.Date.ToString("ddd, MMM d")</td>
+                                    <td>@GetWeatherEmoji(day.WeatherCode) @day.Description</td>
+                                    <td class="text-end text-danger">@day.MaxTemperatureFahrenheit&deg;F</td>
+                                    <td class="text-end text-primary">@day.MinTemperatureFahrenheit&deg;F</td>
+                                    <td class="text-end">@day.MaxWindSpeedMph mph</td>
+                                    <td class="text-end">@day.PrecipitationSum mm</td>
+                                    <td class="text-end">@day.UvIndexMax?.ToString("F1")</td>
+                                    <td>@FormatTime(day.Sunrise)</td>
+                                    <td>@FormatTime(day.Sunset)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pre-commit hook: renormalize line endings to match .gitattributes
+# This prevents LF/CRLF mismatch warnings from ever being committed.
+
+# Renormalize only the staged files
+git diff --cached --name-only -z | xargs -0 git add --renormalize 2>/dev/null
+
+exit 0

@@ -1,0 +1,13 @@
+# Local Docker run on a developer machine, which has no Azure managed identity.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+#
+# The "dev" environment keeps Data Protection keys in the dp-keys volume and logs in a
+# local file instead of Azure Blob Storage. Program.cs copies ASPNETCORE_ENVIRONMENT into
+# LIPI_APP_ENV, so both are set here. Gita verses and comments still need Azure access.
+services:
+  lipi-web:
+    environment:
+      ASPNETCORE_ENVIRONMENT: dev
+      LIPI_APP_ENV: dev
+      # .env.prod forces HTTPS for Container Apps; the local container is plain http://localhost:8080.
+      LIPI_FORCE_HTTPS_SCHEME: "false"

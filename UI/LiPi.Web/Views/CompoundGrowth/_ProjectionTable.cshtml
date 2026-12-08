@@ -1,0 +1,25 @@
+@model List<ProjectionYearRow>
+
+<div class="table-responsive">
+    <table class="table table-sm table-striped mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Year</th>
+                <th class="text-end">Balance</th>
+                <th class="text-end">Total Contributions</th>
+                <th class="text-end">Total Growth</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model)
+            {
+                <tr>
+                    <td>@row.Year</td>
+                    <td class="text-end fw-bold">$@row.Balance.ToString("N0")</td>
+                    <td class="text-end">$@row.TotalContributions.ToString("N0")</td>
+                    <td class="text-end text-success">$@row.TotalGrowth.ToString("N0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

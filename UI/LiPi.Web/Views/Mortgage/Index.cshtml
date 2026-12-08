@@ -1,0 +1,748 @@
+@model MortgageViewModel
+
+@{
+    ViewData["Title"] = "Mortgage Calculator";
+}
+
+<style>
+    .mc label { font-size: .8rem; margin-bottom: 2px; }
+    .mc .input-group-text { font-size: .8rem; padding: .2rem .5rem; }
+    .mc .form-control-sm, .mc .form-select-sm { font-size: .8rem; }
+    .mc .card-header { padding: .4rem .75rem; font-size: .85rem; cursor: pointer; }
+    .mc .card-header:hover { background-color: #e9ecef; }
+    .mc .card-body { padding: .5rem .75rem; }
+    .mc .summary-card h6 { font-size: .75rem; margin-bottom: .15rem; }
+    .mc .summary-card h5 { font-size: 1rem; margin-bottom: 0; }
+    .mc .savings-card { border-left: 4px solid #198754; }
+</style>
+
+<div class="mc" style="max-width: 1400px;">
+    <h4 class="mb-3">Mortgage Calculator</h4>
+
+    <form method="post">
+
+        <!-- ══ LOAN DETAILS ══ -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionLoan">
+                Loan Details
+            </div>
+            <div class="collapse show" id="sectionLoan">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label asp-for="HomePrice" class="form-label">Home Price</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="HomePrice" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DownPaymentValue" class="form-label">Down Payment</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="DownPaymentValue" class="form-control form-control-sm" />
+                                <select asp-for="DownPaymentIsPercent" class="form-select form-select-sm" style="max-width:60px;">
+                                    <option value="true">%</option>
+                                    <option value="false">$</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LoanTermYears" class="form-label">Loan Term</label>
+                            <div class="input-group input-group-sm">
+                                <select asp-for="LoanTermYears" class="form-select form-select-sm">
+                                    <option value="10">10</option>
+                                    <option value="15">15</option>
+                                    <option value="20">20</option>
+                                    <option value="25">25</option>
+                                    <option value="30">30</option>
+                                </select>
+                                <span class="input-group-text">yrs</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="InterestRate" class="form-label">Interest Rate</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="InterestRate" class="form-control form-control-sm" step="0.001" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Start Date</label>
+                            <div class="input-group input-group-sm">
+                                <select asp-for="StartMonth" class="form-select form-select-sm">
+                                    @for (int i = 1; i <= 12; i++)
+                                    {
+                                        <option value="@i">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(i)</option>
+                                    }
+                                </select>
+                                <input asp-for="StartYear" class="form-control form-control-sm" style="max-width:70px;" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ HOME VALUE & COSTS ══ -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionHomeValue">
+                Home Value &amp; Costs
+            </div>
+            <div class="collapse" id="sectionHomeValue">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label asp-for="CurrentHomeValue" class="form-label">Current Home Value</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="CurrentHomeValue" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="ClosingCosts" class="form-label">Closing Costs</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="ClosingCosts" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LoanCosts" class="form-label">Loan Costs</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="LoanCosts" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PmiCancelLtvPercent" class="form-label">PMI Cancel LTV</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="PmiCancelLtvPercent" class="form-control form-control-sm" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ANNUAL TAX & COST ══ -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionCost">
+                Annual Tax &amp; Cost
+            </div>
+            <div class="collapse" id="sectionCost">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label asp-for="PropertyTaxPercent" class="form-label">Property Tax</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="PropertyTaxPercent" class="form-control form-control-sm" step="0.01" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="HomeInsuranceAnnual" class="form-label">Home Insurance</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="HomeInsuranceAnnual" class="form-control form-control-sm" />
+                                <span class="input-group-text">/yr</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PmiAnnual" class="form-label">PMI</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="PmiAnnual" class="form-control form-control-sm" />
+                                <span class="input-group-text">/yr</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="HoaMonthly" class="form-label">HOA</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="HoaMonthly" class="form-control form-control-sm" />
+                                <span class="input-group-text">/mo</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="OtherCostsMonthly" class="form-label">Other</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="OtherCostsMonthly" class="form-control form-control-sm" />
+                                <span class="input-group-text">/mo</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ANNUAL COST INCREASE ══ -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionIncrease">
+                Annual Cost Increase
+            </div>
+            <div class="collapse" id="sectionIncrease">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-3">
+                            <label asp-for="PropertyTaxIncrease" class="form-label">Property Tax %/yr</label>
+                            <input asp-for="PropertyTaxIncrease" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="HomeInsuranceIncrease" class="form-label">Insurance %/yr</label>
+                            <input asp-for="HomeInsuranceIncrease" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="HoaIncrease" class="form-label">HOA %/yr</label>
+                            <input asp-for="HoaIncrease" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="OtherCostsIncrease" class="form-label">Other %/yr</label>
+                            <input asp-for="OtherCostsIncrease" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ EXTRA PAYMENTS ══ -->
+        <div class="card mb-2">
+            <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionExtra">
+                Extra Payments
+            </div>
+            <div class="collapse" id="sectionExtra">
+                <div class="card-body">
+                    <div class="row g-2 mb-2 align-items-end">
+                        <div class="col-md-3">
+                            <label asp-for="ExtraMonthlyPay" class="form-label">Monthly</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="ExtraMonthlyPay" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-auto small pt-3">from</div>
+                        <div class="col-md-2">
+                            <select asp-for="ExtraMonthlyFromMonth" class="form-select form-select-sm">
+                                @for (int i = 1; i <= 12; i++)
+                                {
+                                    <option value="@i">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(i)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input asp-for="ExtraMonthlyFromYear" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2 align-items-end">
+                        <div class="col-md-3">
+                            <label asp-for="ExtraYearlyPay" class="form-label">Yearly</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="ExtraYearlyPay" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="col-auto small pt-3">from</div>
+                        <div class="col-md-2">
+                            <select asp-for="ExtraYearlyFromMonth" class="form-select form-select-sm">
+                                @for (int i = 1; i <= 12; i++)
+                                {
+                                    <option value="@i">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(i)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input asp-for="ExtraYearlyFromYear" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+
+                    <!-- Payoff Target -->
+                    <hr class="my-2" />
+                    <div class="row g-2 mb-2 align-items-end">
+                        <div class="col-md-3">
+                            <label asp-for="TargetPayoffPercent" class="form-label">Payoff Target</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="TargetPayoffPercent" class="form-control form-control-sm" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-auto small pt-3">in</div>
+                        <div class="col-md-3">
+                            <label asp-for="TargetPayoffMonths" class="form-label">Months</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="TargetPayoffMonths" class="form-control form-control-sm" />
+                                <span class="input-group-text">mo</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- One-time payments -->
+                    <div class="card mt-2">
+                        <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionOneTime" style="font-size:.8rem;">
+                            One-time Payments
+                        </div>
+                        <div class="collapse" id="sectionOneTime">
+                            <div class="card-body">
+                                @for (int idx = 0; idx < Model.OneTimePayments.Count; idx++)
+                                {
+                                    <div class="row g-2 mb-1 align-items-center">
+                                        <div class="col-md-3">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">$</span>
+                                                <input name="OneTimePayments[@idx].Amount" value="@Model.OneTimePayments[idx].Amount" class="form-control form-control-sm" />
+                                            </div>
+                                        </div>
+                                        <div class="col-auto small">in</div>
+                                        <div class="col-md-2">
+                                            <select name="OneTimePayments[@idx].Month" class="form-select form-select-sm">
+                                                @for (int mn = 1; mn <= 12; mn++)
+                                                {
+                                                    if (mn == Model.OneTimePayments[idx].Month)
+                                                    {
+                                                        <option value="@mn" selected>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(mn)</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@mn">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(mn)</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <input name="OneTimePayments[@idx].Year" value="@Model.OneTimePayments[idx].Year" class="form-control form-control-sm" />
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm mb-3">Calculate</button>
+    </form>
+
+    @if (Model.HasResults)
+    {
+        <div class="row">
+            <!-- ══ LEFT: Results ══ -->
+            <div class="col-lg-7">
+
+                <!-- SUMMARY CARDS -->
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center summary-card"><div class="card-body">
+                            <h6 class="text-muted">Loan</h6>
+                            <h5>@Model.LoanAmount.ToString("C2")</h5>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center summary-card"><div class="card-body">
+                            <h6 class="text-muted">Total Interest</h6>
+                            <h5>@Model.TotalInterest.ToString("C2")</h5>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center summary-card"><div class="card-body">
+                            <h6 class="text-muted">Total Payment</h6>
+                            <h5>@Model.TotalPayment.ToString("C2")</h5>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center summary-card"><div class="card-body">
+                            <h6 class="text-muted">Payoff</h6>
+                            <h5>@Model.PayoffDate</h5>
+                        </div></div>
+                    </div>
+                </div>
+
+                <!-- SAVINGS -->
+                @if (Model.MonthsSaved > 0 || Model.InterestSaved > 0)
+                {
+                    <div class="card mb-3 savings-card">
+                        <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionSavings">
+                            💰 Savings from Extra Payments
+                        </div>
+                        <div class="collapse show" id="sectionSavings">
+                            <div class="card-body">
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Original Interest</div>
+                                        <div class="fw-bold">@Model.OriginalTotalInterest.ToString("C2")</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">New Interest</div>
+                                        <div class="fw-bold text-success">@Model.TotalInterest.ToString("C2")</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Interest Saved</div>
+                                        <div class="fw-bold text-success">@Model.InterestSaved.ToString("C2")</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Original Term</div>
+                                        <div class="fw-bold">@Model.OriginalMonths months</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">New Term</div>
+                                        <div class="fw-bold text-success">@Model.ActualMonths months</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Time Saved</div>
+                                        <div class="fw-bold text-success">@Model.MonthsSavedDisplay</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- KEY METRICS -->
+                <div class="card mb-2" style="border-left: 4px solid #0d6efd;">
+                    <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionKeyMetrics">
+                        📊 Key Metrics
+                    </div>
+                    <div class="collapse show" id="sectionKeyMetrics">
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <div class="small text-muted">Current Equity</div>
+                                    <div class="fw-bold">@Model.CurrentEquity.ToString("C2")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="small text-muted">Current LTV</div>
+                                    <div class="fw-bold @(Model.CurrentLtvPercent > 80 ? "text-danger" : "text-success")">@Model.CurrentLtvPercent%</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="small text-muted">Total Upfront Costs</div>
+                                    <div class="fw-bold">@Model.TotalUpfrontCost.ToString("C2")</div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(Model.PmiCancelDate))
+                                {
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">PMI Cancel Date</div>
+                                        <div class="fw-bold text-success">@Model.PmiCancelDate (month @Model.PmiCancelMonth)</div>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.BreakEvenDate))
+                                {
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">P &gt; I Break-even</div>
+                                        <div class="fw-bold text-success">@Model.BreakEvenDate (month @Model.BreakEvenMonth)</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Months to Break-even</div>
+                                        <div class="fw-bold @(Model.MonthsToBreakEven == 0 ? "text-success" : "")">
+                                            @(Model.MonthsToBreakEven == 0 ? "Achieved!" : $"{Model.MonthsToBreakEven} months")
+                                        </div>
+                                    </div>
+                                    @if (Model.AmountToBreakEven > 0)
+                                    {
+                                        <div class="col-md-4">
+                                            <div class="small text-muted">Lump Sum to Break-even Now</div>
+                                            <div class="fw-bold text-info">@Model.AmountToBreakEven.ToString("C2")</div>
+                                        </div>
+                                    }
+                                }
+                                else if (Model.HasResults)
+                                {
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">P &gt; I Break-even</div>
+                                        <div class="fw-bold text-warning">Not yet reached</div>
+                                    </div>
+                                }
+                                <div class="col-md-4">
+                                    <div class="small text-muted">@Model.TargetPayoffMonths-mo Target (@Model.TargetPayoffPercent% paid)</div>
+                                    <div class="fw-bold">@Model.TargetPrincipal.ToString("C2")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="small text-muted">Principal Paid in @Model.TargetPayoffMonths mo</div>
+                                    <div class="fw-bold">@Model.PrincipalPaidInTarget.ToString("C2")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="small text-muted">Gap to Target</div>
+                                    <div class="fw-bold @(Model.GapToTarget > 0 ? "text-warning" : "text-success")">@Model.GapToTarget.ToString("C2")</div>
+                                </div>
+                                @if (Model.AdditionalMonthlyToHitTarget > 0)
+                                {
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Extra $/mo to Hit Target</div>
+                                        <div class="fw-bold text-info">@Model.AdditionalMonthlyToHitTarget.ToString("C")</div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MONTHLY BREAKDOWN -->
+                <div class="card mb-2">
+                    <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionMonthly">
+                        Monthly Payment
+                    </div>
+                    <div class="collapse show" id="sectionMonthly">
+                        <div class="card-body">
+                            <table class="table table-sm small mb-0" style="max-width:400px;">
+                                <tbody>
+                                    <tr><td>P&amp;I</td><td class="text-end fw-bold">@Model.MonthlyPrincipalAndInterest.ToString("C")</td></tr>
+                                    @if (Model.MonthlyPropertyTax > 0) { <tr><td>Tax</td><td class="text-end">@Model.MonthlyPropertyTax.ToString("C")</td></tr> }
+                                    @if (Model.MonthlyHomeInsurance > 0) { <tr><td>Insurance</td><td class="text-end">@Model.MonthlyHomeInsurance.ToString("C")</td></tr> }
+                                    @if (Model.MonthlyPmi > 0) { <tr><td>PMI</td><td class="text-end">@Model.MonthlyPmi.ToString("C")</td></tr> }
+                                    @if (Model.HoaMonthly > 0) { <tr><td>HOA</td><td class="text-end">@Model.HoaMonthly.ToString("C")</td></tr> }
+                                    @if (Model.OtherCostsMonthly > 0) { <tr><td>Other</td><td class="text-end">@Model.OtherCostsMonthly.ToString("C")</td></tr> }
+                                    <tr class="table-primary"><td class="fw-bold">Total</td><td class="text-end fw-bold">@Model.TotalMonthlyPayment.ToString("C")</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ANNUAL SUMMARY -->
+                <div class="card mb-2">
+                    <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionAnnual">
+                        Annual Summary
+                    </div>
+                    <div class="collapse" id="sectionAnnual">
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-striped table-sm small mb-0">
+                                <thead><tr>
+                                    <th>Year</th><th class="text-end">Principal</th><th class="text-end">Interest</th>
+                                    <th class="text-end">Extra</th><th class="text-end">Cum. Interest</th><th class="text-end">Balance</th>
+                                </tr></thead>
+                                <tbody>
+                                    @foreach (var r in Model.AnnualSummary)
+                                    {
+                                        <tr>
+                                            <td>@r.Year</td>
+                                            <td class="text-end">@r.Principal.ToString("C2")</td>
+                                            <td class="text-end">@r.Interest.ToString("C2")</td>
+                                            <td class="text-end">@(r.ExtraPayment > 0 ? r.ExtraPayment.ToString("C2") : "–")</td>
+                                            <td class="text-end">@r.TotalInterest.ToString("C2")</td>
+                                            <td class="text-end">@r.Balance.ToString("C2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AMORTIZATION SCHEDULE -->
+                <div class="card mb-3">
+                    <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionAmort">
+                        Amortization Schedule
+                    </div>
+                    <div class="collapse" id="sectionAmort">
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-striped table-sm small mb-0">
+                                <thead><tr>
+                                    <th>#</th><th>Date</th><th class="text-end">Payment</th><th class="text-end">Principal</th>
+                                    <th class="text-end">Interest</th><th class="text-end">Extra</th>
+                                    <th class="text-end">Balance</th><th class="text-end">Cum. P</th>
+                                    <th class="text-end">Debt%</th><th class="text-end">LTV%</th><th class="text-end">P/I%</th>
+                                </tr></thead>
+                                <tbody>
+                                    @foreach (var r in Model.AmortizationSchedule)
+                                    {
+                                        <tr>
+                                            <td>@r.MonthNumber</td><td>@r.Date</td>
+                                            <td class="text-end">@r.Payment.ToString("C")</td>
+                                            <td class="text-end">@r.Principal.ToString("C")</td>
+                                            <td class="text-end">@r.Interest.ToString("C")</td>
+                                            <td class="text-end">@(r.ExtraPayment > 0 ? r.ExtraPayment.ToString("C") : "–")</td>
+                                            <td class="text-end">@r.Balance.ToString("C")</td>
+                                            <td class="text-end">@r.CumulativePrincipal.ToString("C2")</td>
+                                            <td class="text-end">@r.DebtOutstandingPercent%</td>
+                                            <td class="text-end">@r.LtvPercent%</td>
+                                            <td class="text-end @(r.PrincipalInterestRatio >= 50 ? "text-success" : "")">@r.PrincipalInterestRatio%</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ══ RIGHT: Charts ══ -->
+            <div class="col-lg-5">
+                <div class="card mb-3 sticky-top" style="top: 1rem;">
+                    <div class="card-header fw-bold" data-bs-toggle="collapse" data-bs-target="#sectionCharts">
+                        Charts
+                    </div>
+                    <div class="collapse show" id="sectionCharts">
+                        <div class="card-body">
+                            <!-- Pie: Payment Breakdown -->
+                            <div class="mb-4">
+                                <h6 class="small fw-bold text-muted mb-2">Payment Breakdown</h6>
+                                <canvas id="pieChart" style="max-height:250px;"></canvas>
+                            </div>
+                            <!-- Line: Principal, Interest & Balance Over Time -->
+                            <div class="mb-4">
+                                <h6 class="small fw-bold text-muted mb-2">Principal, Interest &amp; Balance</h6>
+                                <canvas id="balanceChart" style="max-height:280px;"></canvas>
+                            </div>
+                            <!-- Stacked Bar: Principal vs Interest by Year -->
+                            <div>
+                                <h6 class="small fw-bold text-muted mb-2">Annual Principal vs Interest</h6>
+                                <canvas id="annualChart" style="max-height:250px;"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.HasResults)
+{
+    @section Scripts {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+        <script>
+            // ── Pie Chart: Payment Breakdown ──
+            new Chart(document.getElementById('pieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Principal', 'Interest'],
+                    datasets: [{
+                        data: [@Model.LoanAmount, @Model.TotalInterest],
+                        backgroundColor: ['#0d6efd', '#dc3545'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.label + ': $' + ctx.parsed.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+
+            // ── Line Chart: Principal, Interest & Balance ──
+            const annualData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                Model.AnnualSummary.Select(r => new { r.Year, r.Principal, r.Interest, r.Balance })));
+            new Chart(document.getElementById('balanceChart'), {
+                type: 'line',
+                data: {
+                    labels: annualData.map(d => d.Year),
+                    datasets: [
+                        {
+                            label: 'Balance',
+                            data: annualData.map(d => d.Balance),
+                            borderColor: '#6c757d',
+                            backgroundColor: 'rgba(108,117,125,0.05)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Principal',
+                            data: annualData.map(d => d.Principal),
+                            borderColor: '#0d6efd',
+                            tension: 0.3,
+                            pointRadius: 2,
+                            borderWidth: 2,
+                            fill: false
+                        },
+                        {
+                            label: 'Interest',
+                            data: annualData.map(d => d.Interest),
+                            borderColor: '#dc3545',
+                            tension: 0.3,
+                            pointRadius: 2,
+                            borderWidth: 2,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            ticks: { callback: v => '$' + (v / 1000).toFixed(0) + 'k', font: { size: 10 } },
+                            beginAtZero: true
+                        },
+                        x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 } }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 11 },
+                                usePointStyle: true,
+                                pointStyle: 'rectRounded',
+                                padding: 15,
+                                generateLabels: (chart) => {
+                                    return chart.data.datasets.map((ds, i) => ({
+                                        text: ds.label,
+                                        fillStyle: ds.borderColor,
+                                        strokeStyle: ds.borderColor,
+                                        lineWidth: 2,
+                                        hidden: !chart.isDatasetVisible(i),
+                                        datasetIndex: i,
+                                        fontColor: chart.isDatasetVisible(i) ? '#333' : '#aaa',
+                                        textDecoration: chart.isDatasetVisible(i) ? '' : 'line-through'
+                                    }));
+                                }
+                            },
+                            onHover: (e) => { e.native.target.style.cursor = 'pointer'; },
+                            onLeave: (e) => { e.native.target.style.cursor = 'default'; }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+
+            // ── Stacked Bar: Annual Principal vs Interest ──
+            new Chart(document.getElementById('annualChart'), {
+                type: 'bar',
+                data: {
+                    labels: annualData.map(d => d.Year),
+                    datasets: [
+                        {
+                            label: 'Principal',
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                Model.AnnualSummary.Select(r => Math.Round(r.Principal)))),
+                            backgroundColor: '#0d6efd'
+                        },
+                        {
+                            label: 'Interest',
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                Model.AnnualSummary.Select(r => Math.Round(r.Interest)))),
+                            backgroundColor: '#dc3545'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { stacked: true, ticks: { font: { size: 10 }, maxTicksLimit: 10 } },
+                        y: {
+                            stacked: true,
+                            ticks: { callback: v => '$' + (v / 1000).toFixed(0) + 'k', font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+    }
+}

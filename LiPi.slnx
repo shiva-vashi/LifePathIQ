@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/App Settings/">
+    <Project Path="Common/LiPi.Config/LiPi.Config.csproj" />
+    <Project Path="Common/LiPi.Global/LiPi.Global.csproj" />
+  </Folder>
+  <Folder Name="/Common/">
+    <Project Path="Common/LiPi.BL/LiPi.BL.csproj" />
+    <Project Path="Common/LiPi.Dto/LiPi.Dto.csproj" />
+    <Project Path="Common/LiPi.FuncHelper/LiPi.FuncHelper.csproj" />
+    <Project Path="Common/LiPi.Logging/LiPi.Logging.csproj" />
+    <Project Path="Common/LiPi.Sa/LiPi.Sa.csproj" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="UI/LiPi.Web/LiPi.Web.csproj" Id="fb19a1fd-1106-41a9-9960-81bf4f796d69" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/LiPi.BL.Tests/LiPi.BL.Tests.csproj" />
+    <Project Path="Tests/LiPi.FuncHelper.Tests/LiPi.FuncHelper.Tests.csproj" />
+    <Project Path="Tests/LiPi.Global.Tests/LiPi.Global.Tests.csproj" />
+    <Project Path="Tests/LiPi.Logging.Tests/LiPi.Logging.Tests.csproj" />
+    <Project Path="Tests/LiPi.Manual.ConsoleApp/LiPi.Manual.ConsoleApp.csproj" />
+    <Project Path="Tests/LiPi.Sa.Tests/LiPi.Sa.Tests.csproj" />
+    <Project Path="Tests/LiPi.TestsHelper/LiPi.TestsHelper.csproj" />
+    <Project Path="Tests/LiPi.Web.Tests/LiPi.Web.Tests.csproj" />
+  </Folder>
+</Solution>

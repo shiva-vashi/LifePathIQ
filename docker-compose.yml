@@ -1,0 +1,27 @@
+services:
+  lipi-web:
+    build:
+      context: .
+      dockerfile: UI/LiPi.Web/Dockerfile
+    image: veerendrahari/lipi-web:v1
+    container_name: lipi-web
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env.prod
+    environment:
+      # Read the mounted secrets file (Finnhub key, Google client ID/secret, Portfolio allowlist)
+      LIPI_SECRETS_PATH: /run/secrets/lipi_secrets
+    secrets:
+      - lipi_secrets
+    volumes:
+      - dp-keys:/app/keys
+    restart: unless-stopped
+
+secrets:
+  lipi_secrets:
+    # Git-ignored; copy UI/LiPi.Web/secrets.template.json and fill it in on the host.
+    file: ./UI/LiPi.Web/secrets.json
+
+volumes:
+  dp-keys:

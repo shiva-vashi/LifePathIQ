@@ -1,0 +1,364 @@
+{
+    "template": {
+        "mappings": {
+            "properties": {
+                "@timestamp": {
+                    "type": "date"
+                },
+                "level": {
+                    "type": "keyword",
+                    "ignore_above": 256
+                },
+                "environment": {
+                    "type": "keyword",
+                    "ignore_above": 256
+                },
+                "loggingV1": {
+                    "properties": {
+                        "trackingId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "operationId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "sessionId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "identityId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "secondaryIdentityId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "tenantId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "resourceId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "parentSpanId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "appId": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "appName": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "oauthAppName": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "methodName": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "operationName": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "sourceContext": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "serviceVersion": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "cloudProvider": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "loggingLevel": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "sensitivityLevel": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "message": {
+                            "type": "text",
+                            "norms": false,
+                            "fields": {
+                                "keyword": {
+                                    "type": "keyword",
+                                    "ignore_above": 1028
+                                }
+                            }
+                        },
+                        "request": {
+                            "type": "text",
+                            "norms": false,
+                            "fields": {
+                                "keyword": {
+                                    "type": "keyword",
+                                    "ignore_above": 1028
+                                }
+                            }
+                        },
+                        "requestType": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "response": {
+                            "type": "text",
+                            "norms": false,
+                            "fields": {
+                                "keyword": {
+                                    "type": "keyword",
+                                    "ignore_above": 1028
+                                }
+                            }
+                        },
+                        "httpMethod": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "httpStatusCode": {
+                            "type": "long"
+                        },
+                        "isSuccess": {
+                            "type": "boolean"
+                        },
+                        "requestSizeBytes": {
+                            "type": "long"
+                        },
+                        "responseSizeBytes": {
+                            "type": "long"
+                        },
+                        "retryCount": {
+                            "type": "long"
+                        },
+                        "incomingCount": {
+                            "type": "long"
+                        },
+                        "successCount": {
+                            "type": "long"
+                        },
+                        "failedCount": {
+                            "type": "long"
+                        },
+                        "incomingRoute": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "sourceType": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "sourceAddress": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "nlpIntent": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "targetAddress": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "targetType": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "journeyType": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "journeySubType": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "startTime": {
+                            "type": "date"
+                        },
+                        "endTime": {
+                            "type": "date"
+                        },
+                        "responseTimeInMilliseconds": {
+                            "type": "float"
+                        },
+                        "errorCode": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "exception": {
+                            "properties": {
+                                "message": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "stackTrace": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "exceptionType": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "metaData": {
+                            "properties": {
+                                "fileName": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "fileCount": {
+                                    "type": "long"
+                                },
+                                "fileCountProcessed": {
+                                    "type": "long"
+                                },
+                                "originator": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "messageRoute": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "batcherId": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "invokedFunctionArn": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "awsRequestId": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "azureInvocationId": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "azureFunctionName": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "azureResourceId": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "azureSubscriptionId": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "azureResourceGroup": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "region": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "isTwoWay": {
+                                    "type": "boolean"
+                                }
+                            }
+                        },
+                        "pair1": {
+                            "properties": {
+                                "key": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "value": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "pair2": {
+                            "properties": {
+                                "key": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "value": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "pair3": {
+                            "properties": {
+                                "key": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "value": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "pair4": {
+                            "properties": {
+                                "key": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "value": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "pair5": {
+                            "properties": {
+                                "key": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                },
+                                "value": {
+                                    "type": "keyword",
+                                    "ignore_above": 256
+                                }
+                            }
+                        },
+                        "clientIp": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "userAgent": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "success": {
+                            "type": "boolean"
+                        },
+                        "outcomeMessage": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        },
+                        "errorDetails": {
+                            "type": "keyword",
+                            "ignore_above": 256
+                        }
+                    }
+                },
+                "timestamp": {
+                    "type": "date"
+                },
+                "message": {
+                    "type": "match_only_text"
+                }
+            }
+        }
+    }
+}
