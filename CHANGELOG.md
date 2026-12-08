@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Issue forms** in `.github/ISSUE_TEMPLATE/`: Bug report and Feature request; blank issues are off and the docs are linked.
 - MIT License (`LICENSE`); README links it
 - README links the live site, https://www.shiva-vashi.com/
+- Workflows now that the repository is public: `codeql.yml` (CodeQL code scanning for C# on pushes, PRs and weekly), `dependency-review.yml` (fails PRs that add a dependency with a high or critical vulnerability) and `actionlint.yml` (lints workflow files)
 - "Sign in with Google" via ASP.NET Core external login (`LIPI_GOOGLE_CLIENT_ID`, `LIPI_GOOGLE_CLIENT_SECRET`); no user database
 - `PortfolioAccess` policy: Portfolio Analyser and Portfolio Charting require an email on `LIPI_PORTFOLIO_ALLOWED_EMAILS`
 - `GitaAccess` policy: the Bhagavad Gita pages require an email on their own list, `LIPI_GITA_ALLOWED_EMAILS`, independent of the Portfolio list
@@ -41,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Shared-password login and the `LIPI_LOGIN_PASSWORD` setting
-- `Dependency-Review.yml` and `CodeQL.yml` workflows: both need GitHub Advanced Security, which this private repository doesn't have, so they failed on every run. Dependabot alerts and updates still cover dependencies; `Scripts/security-scan.ps1` can run CodeQL locally
+- `Dependency-Review.yml` and `CodeQL.yml` workflows: both need GitHub Advanced Security, which this private repository doesn't have, so they failed on every run. Re-added as `codeql.yml` and `dependency-review.yml` once the repository became public (see Added)
 
 ### Fixed
 - VS Code Run and Debug started the site but never opened the browser: Serilog replaced the console logger, so the host's `Now listening on:` line that `serverReadyAction` waits for was never printed. When running locally, the host's startup and shutdown messages (`Microsoft.Hosting.Lifetime`) now go to the console; everything else still goes to the Blob and file logs only

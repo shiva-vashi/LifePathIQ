@@ -1,0 +1,33 @@
+name: Dependency Review
+
+# Fails a pull request that adds a dependency with a known high or critical vulnerability.
+# Dependabot only reports vulnerable packages after they are merged; this stops them at review time.
+on:
+  pull_request:
+    branches: [main, stage]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Posts the summary comment when the check fails.
+      pull-requests: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure

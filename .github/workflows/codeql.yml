@@ -1,0 +1,58 @@
+name: CodeQL
+
+# Scans the C# code for security and quality problems. Results appear under Security > Code scanning,
+# and on pull requests as annotations. The weekly run picks up newly added queries for unchanged code.
+on:
+  push:
+    branches: [main, stage]
+  pull_request:
+    branches: [main, stage]
+  schedule:
+    # Mondays 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (C#)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Same SDK as build-and-test.yml and developer machines.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: manual
+          queries: security-and-quality
+
+      # A manual build (rather than autobuild) analyses exactly what CI builds.
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"

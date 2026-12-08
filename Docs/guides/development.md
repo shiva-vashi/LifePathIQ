@@ -1,6 +1,6 @@
 # Development Guide
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-08
 
 ## Branching Strategy
 
@@ -22,6 +22,11 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `enforce-branch-rule.yml` | PR to `main` | Allows only `stage` of this repository as the source |
 | `create-release.yml` | Manual | Validates the version, runs `build-and-test.yml` on the commit to tag, and creates the GitHub release. See [Deployment Guide](../operations/deployment.md) |
 | `dependabot-auto-merge.yml` | Dependabot PR to `stage` | Approves patch and minor updates and turns on auto-merge |
+| `codeql.yml` | Push and PR to `main`/`stage`, Mondays 06:00 UTC, manual | Builds the solution and runs CodeQL's `security-and-quality` queries for C#. Results appear under **Security → Code scanning** |
+| `dependency-review.yml` | PR to `main`/`stage` | Fails the PR if it adds a dependency with a known high or critical vulnerability, and comments a summary when it fails |
+| `actionlint.yml` | Push and PR to `main`/`stage` that change `.github/workflows/`, manual | Checks workflow files with actionlint, including shellcheck on `run:` scripts |
+
+`main` and `stage` are protected by the repository rulesets *Protect main* and *Protect stage*: changes need a pull request with resolved review threads, force pushes and deletion are blocked, and *Build and test (.NET)* must pass (on `main`, *Source must be stage* too). Repository admins can bypass them.
 
 Dependabot (`.github/dependabot.yml`) opens one grouped PR into `stage` every two months, covering NuGet packages, GitHub Actions, and the Docker base images.
 
