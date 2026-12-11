@@ -94,10 +94,10 @@ public static class LiPiLoggingExtensions
 
         if (isLocal)
         {
-            var logDir = Path.Combine(FindRepoRoot(AppContext.BaseDirectory), ".artifacts", "logs");
+            var logDir = Path.Join(FindRepoRoot(AppContext.BaseDirectory), ".artifacts", "logs");
             Directory.CreateDirectory(logDir);
             logConfig.WriteTo.File(
-                path: Path.Combine(logDir, "lipi-.txt"),
+                path: Path.Join(logDir, "lipi-.txt"),
                 rollingInterval: RollingInterval.Day,
                 flushToDiskInterval: TimeSpan.FromSeconds(1),
                 outputTemplate: "{Entry:lj}{NewLine}",
@@ -138,7 +138,7 @@ public static class LiPiLoggingExtensions
         var dir = new DirectoryInfo(startDir);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")))
+            if (File.Exists(Path.Join(dir.FullName, "Directory.Build.props")))
             {
                 return dir.FullName;
             }

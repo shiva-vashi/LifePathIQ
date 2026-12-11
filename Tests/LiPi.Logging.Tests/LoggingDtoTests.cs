@@ -43,7 +43,7 @@ public sealed class LoggingDtoTests
     {
         Exception ex;
         try { throw new InvalidOperationException("boom"); }
-        catch (Exception caught) { ex = caught; }
+        catch (InvalidOperationException caught) { ex = caught; }
 
         var withStack = ExceptionData.FromException(ex, includeStackTrace: true);
         withStack.Message.ShouldBe("boom");
@@ -73,8 +73,10 @@ public sealed class LoggingDtoTests
         var dt = new DateTime(2026, 5, 17, 10, 20, 46, DateTimeKind.Utc);
 
         dt.ToUtcRoundTrip().ShouldContain("2026-05-17T10:20:46");
-        ((DateTime?)null).ToUtcRoundTrip().ShouldBeNull();
-        ((DateTime?)dt).ToUtcRoundTrip().ShouldNotBeNull();
+        DateTime? missing = null;
+        DateTime? present = dt;
+        missing.ToUtcRoundTrip().ShouldBeNull();
+        present.ToUtcRoundTrip().ShouldNotBeNull();
     }
 
     [Fact]

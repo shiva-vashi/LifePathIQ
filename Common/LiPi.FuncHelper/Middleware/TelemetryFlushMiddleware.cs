@@ -96,7 +96,7 @@ public sealed class SerilogFlushMiddleware : IMiddleware
 
             Interlocked.Exchange(ref _lastFlushTicks, nowTicks);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             _ = _loggingServiceV2.LogMethodFailureAsync<SerilogFlushMiddleware>(
                 nameof(TryFlush),

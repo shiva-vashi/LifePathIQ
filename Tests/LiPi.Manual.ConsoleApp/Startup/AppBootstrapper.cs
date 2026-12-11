@@ -27,7 +27,7 @@ namespace LiPi.Manual.ConsoleApp.Startup
 
         public static IReadOnlyDictionary<string, string> LoadSecrets()
         {
-            var secretsFile = Path.Combine(AppContext.BaseDirectory, "secrets.local.json");
+            var secretsFile = Path.Join(AppContext.BaseDirectory, "secrets.local.json");
 
             if (!File.Exists(secretsFile))
             {
@@ -53,7 +53,7 @@ namespace LiPi.Manual.ConsoleApp.Startup
                 ? $"appsettings.{envName}.json"
                 : "appsettings.json";
 
-            appsettingsFile = Path.Combine(AppContext.BaseDirectory, appsettingsFile);
+            appsettingsFile = Path.Join(AppContext.BaseDirectory, appsettingsFile);
 
             var configuration = new ConfigurationBuilder()
                 .AddJsonFile(appsettingsFile, optional: true, reloadOnChange: true)

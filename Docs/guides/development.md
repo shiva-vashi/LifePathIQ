@@ -1,6 +1,6 @@
 # Development Guide
 
-> **Last Updated:** 2026-12-08
+> **Last Updated:** 2026-12-11
 
 ## Branching Strategy
 
@@ -22,7 +22,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `enforce-branch-rule.yml` | PR to `main` | Allows only `stage` of this repository as the source |
 | `create-release.yml` | Manual | Validates the version, runs `build-and-test.yml` on the commit to tag, and creates the GitHub release. See [Deployment Guide](../operations/deployment.md) |
 | `dependabot-auto-merge.yml` | Dependabot PR to `stage` | Approves patch and minor updates and turns on auto-merge |
-| `codeql.yml` | Push and PR to `main`/`stage`, Mondays 06:00 UTC, manual | Builds the solution and runs CodeQL's `security-and-quality` queries for C#. Results appear under **Security → Code scanning** |
+| `codeql.yml` | Push and PR to `main`/`stage`, Mondays 06:00 UTC, manual | Builds the solution and runs CodeQL's `security-and-quality` queries for C#. Results in generated build output (`.artifacts/`, e.g. Razor `*.g.cs`) are dropped before upload, because `paths-ignore` doesn't apply to compiled languages. Results appear under **Security → Code scanning** |
 | `dependency-review.yml` | PR to `main`/`stage` | Fails the PR if it adds a dependency with a known high or critical vulnerability, and comments a summary when it fails |
 | `actionlint.yml` | Push and PR to `main`/`stage` that change `.github/workflows/`, manual | Checks workflow files with actionlint, including shellcheck on `run:` scripts |
 

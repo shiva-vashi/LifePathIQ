@@ -221,7 +221,7 @@ else if (Model.Location is not null)
                             @if (day.UvIndexMax.HasValue)
                             {
                                 <small class="text-muted d-block">
-                                    UV @day.UvIndexMax?.ToString("F0")
+                                    UV @day.UvIndexMax.Value.ToString("F0")
                                 </small>
                             }
                         </div>

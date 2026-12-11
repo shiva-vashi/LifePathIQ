@@ -17,14 +17,14 @@ public sealed class LiPiWebApplicationFactory : WebApplicationFactory<Program>
         // secrets.json lives. Point the app at a file that doesn't exist so tests never load it.
         Environment.SetEnvironmentVariable(
             "LIPI_SECRETS_PATH",
-            Path.Combine(Path.GetTempPath(), "lipi-tests-no-secrets", "secrets.json"));
+            Path.Join(Path.GetTempPath(), "lipi-tests-no-secrets", "secrets.json"));
 
         // Without blob storage the app keeps Data Protection keys in /app/keys, which a CI
         // runner can't create (Linux) and which lands outside the repo on Windows (D:\app\keys).
         // Use a throwaway folder per factory so tests never touch the real key location.
         Environment.SetEnvironmentVariable(
             "DP_KEYS_PATH",
-            Path.Combine(Path.GetTempPath(), "lipi-tests-dp-keys", Guid.NewGuid().ToString("N")));
+            Path.Join(Path.GetTempPath(), "lipi-tests-dp-keys", Guid.NewGuid().ToString("N")));
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
