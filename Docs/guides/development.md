@@ -12,15 +12,29 @@ feature/* → stage → main
 - PRs target `stage`, hotfixes included
 - `stage` is merged to `main` for releases. The *Source must be stage* check (`enforce-branch-rule.yml`) fails any PR into `main` from another branch or from a fork
 
+### Opening a pull request
+
+Push your branch, then run **Actions → Create Pull Request → Run workflow** with the source branch, the target (`stage`, or `main` from `stage` only), a title and, optionally, the issue it fixes. The PR body follows `.github/pull_request_template.md`: *What and why* gets the `CHANGELOG.md` lines your branch adds, under their *Added* / *Changed* / *Fixed* headings, plus `Fixes #<issue>`. *How it was tested* and the checklist are left for you to fill in. If an open PR already exists for the same branches, the workflow updates its title and body instead, so run it again after adding CHANGELOG entries.
+
+To preview the body locally (Git Bash):
+
+```bash
+bash .github/scripts/pr-body.sh origin/stage HEAD 12
+```
+
+The workflow opens the PR with the `PR_TOKEN` secret, a fine-grained personal access token with *Contents: Read* and *Pull requests: Read and write* on this repository. Without it, it falls back to `GITHUB_TOKEN` and warns: GitHub doesn't run workflows on a PR opened with `GITHUB_TOKEN`, so *Build and test (.NET)* won't start until the next push to the branch. Either way, **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** must be on.
+
 ## Continuous Integration
 
 GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | Runs on | What it does |
 |----------|---------|--------------|
-| `build-and-test.yml` | Push and PR to `main`/`stage`, manual, called by `create-release.yml` | Restores, builds, and tests with the SDK from `global.json`. Fails if any project except `LiPi.Dto` and `LiPi.Manual.ConsoleApp` is below 80% line coverage. Publishes a *Unit test results* check, uploads `.trx` and coverage files as the `test-results` artifact, and keeps one coverage comment on the PR up to date |
+| `build-and-test.yml` | Push and PR to `main`/`stage`, manual, called by `create-release.yml` and `docker-release.yml` | Restores, builds, and tests with the SDK from `global.json`. Fails if any project except `LiPi.Dto` and `LiPi.Manual.ConsoleApp` is below 80% line coverage. Publishes a *Unit test results* check, uploads `.trx` and coverage files as the `test-results` artifact, and keeps one coverage comment on the PR up to date |
 | `enforce-branch-rule.yml` | PR to `main` | Allows only `stage` of this repository as the source |
 | `create-release.yml` | Manual | Validates the version, runs `build-and-test.yml` on the commit to tag, and creates the GitHub release. See [Deployment Guide](../operations/deployment.md) |
+| `docker-release.yml` | Manual, with a release tag | Runs `build-and-test.yml` on the tagged commit, then builds the image and pushes `veerendrahari/lipi-web:<version>` (and `:latest` for stable releases) to Docker Hub. Refuses to replace an existing image tag unless *overwrite* is ticked. Needs `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. See [Deployment Guide](../operations/deployment.md#2-build-and-push-the-image) |
+| `create-pr.yml` | Manual | Opens or updates a PR whose body is the PR template with the branch's new `CHANGELOG.md` entries. See [Opening a pull request](#opening-a-pull-request) |
 | `dependabot-auto-merge.yml` | Dependabot PR to `stage` | Approves patch and minor updates and turns on auto-merge |
 | `codeql.yml` | Push and PR to `main`/`stage`, Mondays 06:00 UTC, manual | Builds the solution and runs CodeQL's `security-and-quality` queries for C#. Results in generated build output (`.artifacts/`, e.g. Razor `*.g.cs`) are dropped before upload, because `paths-ignore` doesn't apply to compiled languages. Results appear under **Security → Code scanning** |
 | `dependency-review.yml` | PR to `main`/`stage` | Fails the PR if it adds a dependency with a known high or critical vulnerability, and comments a summary when it fails |

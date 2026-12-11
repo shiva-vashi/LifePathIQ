@@ -1,10 +1,10 @@
 # Deployment Guide
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
-Production runs on **Azure Container Apps** (app `sv-dev`, resource group `sv-dev`) from the `veerendrahari/lipi-web` image on Docker Hub. Deployment is manual: `create-release.yml` only creates a GitHub release, it doesn't build or deploy.
+Production runs on **Azure Container Apps** (app `sv-dev`, resource group `sv-dev`) from the `veerendrahari/lipi-web` image on Docker Hub. A release takes three steps: `create-release.yml` creates the GitHub release, `docker-release.yml` tests that commit and pushes its image, and you switch the app to the new image by hand.
 
-To create the GitHub release, run **Actions → Create Release → Run workflow** with a Semantic Version without the `v` (for example `1.4.0`, or `1.4.0-rc.1` with release type *prerelease*) and the Change Request number. Stable releases come from `main` only, and pre-releases from `main` or `stage`. The workflow fails if the tag already exists, runs the build and tests on the commit to tag, and puts the matching `CHANGELOG.md` section in the release notes: `## [<version>]` if there is one, otherwise `## [Unreleased]`. Release tags (`v1.4.0`) are separate from the Docker image tags (`v4`).
+To create the GitHub release, run **Actions → Create Release → Run workflow** with a Semantic Version without the `v` (for example `1.4.0`, or `1.4.0-rc.1` with release type *prerelease*) and the Change Request number. Stable releases come from `main` only, and pre-releases from `main` or `stage`. The workflow fails if the tag already exists, runs the build and tests on the commit to tag, and puts the matching `CHANGELOG.md` section in the release notes: `## [<version>]` if there is one, otherwise `## [Unreleased]`. The Docker image is tagged with the same version without the `v`: release `v1.4.0` is image `lipi-web:1.4.0`.
 
 The app can also run on any Docker host with `docker compose`; see [Alternative: Docker host](#alternative-docker-host). To run the container on your own machine, see [Docker Compose Guide → Running locally](../docker/docker-compose.md#running-locally).
 
@@ -91,21 +91,33 @@ The app reads these values at startup. Changing a secret value alone doesn't res
 
 Run these from the repository root, in one terminal so `$live` and `$tag` carry over.
 
-### 1. Find the live tag and pick the next one
+### 1. Note the live image and set the version
 
 ```powershell
 $live = az containerapp show -n sv-dev -g sv-dev --query "properties.template.containers[0].image" -o tsv
 ```
 
 ```powershell
-$tag = "v" + ([int]($live -replace '.*:v', '') + 1)
+$tag = "1.4.0"
 ```
 
-`$live` is kept for rollback. For example, a live `docker.io/veerendrahari/lipi-web:v3` gives `$tag = "v4"`.
+`$live` is kept for rollback. `$tag` is the version of the GitHub release, without the `v`.
 
-> **Image name:** releases up to `v2` were published as `veerendrahari/webapp1`. From `v3` on, the image is `veerendrahari/lipi-web`. The tag numbering carries on across the rename, so a live `webapp1:v2` gives `$tag = "v3"`. Docker Hub creates the `lipi-web` repository on the first push.
+> **Older images:** images released before versioned tags used their own numbering (`lipi-web:v3`, `lipi-web:v4`, …), and up to `v2` the image was named `veerendrahari/webapp1`. They stay on Docker Hub for rollback. New images use the release version.
 
 ### 2. Build and push the image
+
+Run **Actions → Docker Release → Run workflow** with the release tag, for example `v1.4.0`. It:
+
+1. checks that the tag has a GitHub release
+2. runs *Build and test (.NET)* on the tagged commit, with the 80% coverage gate
+3. builds `UI/LiPi.Web/Dockerfile` and pushes `veerendrahari/lipi-web:1.4.0`, plus `:latest` for a stable release
+
+The workflow stops if that image tag is already on Docker Hub, so an image that rollback relies on isn't replaced. Tick *overwrite* only to replace a broken push. The run summary shows the `az containerapp update` command for step 3.
+
+It needs the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a [Docker Hub access token](https://docs.docker.com/security/for-developers/access-tokens/) with *Read & Write*). Create Release can't start it for you: GitHub doesn't run a workflow from an event raised with `GITHUB_TOKEN`.
+
+To build and push by hand instead (for example, when Actions is down):
 
 ```powershell
 docker build -f UI/LiPi.Web/Dockerfile -t "veerendrahari/lipi-web:$tag" .
@@ -186,10 +198,10 @@ az containerapp update -n sv-dev -g sv-dev --image $live
 In a new terminal `$live` is gone; give the image instead, for example:
 
 ```powershell
-az containerapp update -n sv-dev -g sv-dev --image docker.io/veerendrahari/lipi-web:v3
+az containerapp update -n sv-dev -g sv-dev --image docker.io/veerendrahari/lipi-web:1.4.0
 ```
 
-To roll back to `v2` or earlier, use the old image name, for example `docker.io/veerendrahari/webapp1:v2`.
+To roll back to an image from before versioned tags, use its old tag, for example `docker.io/veerendrahari/lipi-web:v3`, or for `v2` and earlier the old name, `docker.io/veerendrahari/webapp1:v2`.
 
 Secrets and environment variables aren't tied to the image, so they stay as they are.
 

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `create-pr.yml` (manual): opens a pull request, or updates the open one for the same branches, with a body that follows `.github/pull_request_template.md` and lists the `CHANGELOG.md` entries the branch adds under *What and why*. The body is built by `.github/scripts/pr-body.sh`, which also runs locally. Uses the `PR_TOKEN` secret when set so the PR's checks run
+- `docker-release.yml` (manual): for a release tag, runs Build and Test on that commit and then pushes `veerendrahari/lipi-web:<version>` (and `:latest` for stable releases) to Docker Hub. It won't replace an existing image tag unless asked. Needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
 - **Community files:** a pull request template, `SECURITY.md` (how to report a vulnerability privately) and `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1); `CONTRIBUTING.md` links them.
 - **Issue forms** in `.github/ISSUE_TEMPLATE/`: Bug report and Feature request; blank issues are off and the docs are linked.
 - MIT License (`LICENSE`); README links it
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI publishes a *Unit test results* check and uploads `.trx` and coverage files as the `test-results` artifact
 
 ### Changed
+- Docker images are tagged with the release version (`lipi-web:1.4.0` for release `v1.4.0`) instead of their own `v3`, `v4` numbering, and are built and pushed by `docker-release.yml` instead of by hand. The deployment guide's release and rollback steps follow suit
 - Upgraded from .NET 10 to .NET 11: every project targets `net11.0`, `global.json` pins SDK `11.0.100` (with `latestFeature` roll-forward), the Docker image builds on `sdk:11.0` and runs on `aspnet:11.0`, and the Microsoft packages move to 11.x (the `Microsoft.Extensions.DependencyInjection.Abstractions` pin was still on a 10.0 preview). The VS Code debug launch points at the `net11.0` output folder. .NET 11 is a Standard Term Support release (supported for 18 months)
 - Workflow fixes from actionlint's first run: `build-and-test.yml` passes test results to `publish-unit-test-result-action` with `files` instead of the deprecated `trx_files`, and `create-release.yml` writes its outputs in one redirect (shellcheck SC2129)
 - Web project renamed from `LiPi.WebApp1` to `LiPi.Web` (folder, project, namespaces, test project `LiPi.Web.Tests`). The Docker image is now `veerendrahari/lipi-web` (releases up to `v2` stay under `veerendrahari/webapp1`) and the Compose service and container are `lipi-web`. The Data Protection application name is now `LiPi.Web` too, so on first deploy everyone is signed out once and must sign in again
