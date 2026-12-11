@@ -111,9 +111,11 @@ Run **Actions → Docker Release → Run workflow** with the release tag, for ex
 
 1. checks that the tag has a GitHub release
 2. runs *Build and test (.NET)* on the tagged commit, with the 80% coverage gate
-3. builds `UI/LiPi.Web/Dockerfile` and pushes `veerendrahari/lipi-web:1.4.0`, plus `:latest` for a stable release
+3. builds `UI/LiPi.Web/Dockerfile` and pushes it under two tags: the version, `veerendrahari/lipi-web:1.4.0`, and `veerendrahari/lipi-web:latest`
 
-The workflow stops if that image tag is already on Docker Hub, so an image that rollback relies on isn't replaced. Tick *overwrite* only to replace a broken push. The run summary shows the `az containerapp update` command for step 3.
+A pre-release (such as `v1.4.0-rc.1`) gets only its version tag, so `:latest` always holds the newest stable release and an app that runs `:latest` never picks up a release candidate.
+
+The workflow stops if that version tag is already on Docker Hub, so an image that rollback relies on isn't replaced. Tick *overwrite* only to replace a broken push. The run summary shows the commands for step 3.
 
 It needs the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a [Docker Hub access token](https://docs.docker.com/security/for-developers/access-tokens/) with *Read & Write*). Create Release can't start it for you: GitHub doesn't run a workflow from an event raised with `GITHUB_TOKEN`.
 
@@ -135,15 +137,33 @@ The image never contains `secrets.json`: it is excluded by `.dockerignore` and f
 
 > **Don't use `docker compose push` for releases.** `docker-compose.yml` tags the image `v1`, so it would overwrite that tag on Docker Hub with your local build and break rollback to it.
 
-### 3. Switch the app to the new image
+### 3. Get the new image running
 
-This is the step that updates the server:
+**If the app runs `:latest`** (the default, see [Run the app on `:latest`](#run-the-app-on-latest)), there's nothing to change: containers pull `:latest` again whenever they start, so the new release goes live the next time the app restarts, gets a new revision or scales out. To make it live now, restart the revision:
+
+```powershell
+az containerapp revision restart -n sv-dev -g sv-dev --revision $(az containerapp show -n sv-dev -g sv-dev --query "properties.latestRevisionName" -o tsv)
+```
+
+Until then, replicas that are already running keep the previous image. When the app runs more than one replica, a scale-out can briefly serve the old and new release side by side.
+
+**If the app is pinned to a version tag** (for example after a rollback, or to try a pre-release), switch it to the new one:
 
 ```powershell
 az containerapp update -n sv-dev -g sv-dev --image "docker.io/veerendrahari/lipi-web:$tag"
 ```
 
 No separate restart is needed: every `az containerapp update` (new image or changed environment variables) starts a new revision with fresh containers and moves traffic to it.
+
+#### Run the app on `:latest`
+
+Point the app at `:latest` once; after that every stable release reaches it without an image change:
+
+```powershell
+az containerapp update -n sv-dev -g sv-dev --image docker.io/veerendrahari/lipi-web:latest
+```
+
+To see which release is running, compare the image digest of the running replicas with the *Digest* in the Docker Release run summary, or check `org.opencontainers.image.version` on the image.
 
 ### 4. Sync non-secret settings
 
@@ -188,6 +208,8 @@ Then in a browser:
 More in the [Troubleshooting guide](../guides/troubleshooting.md).
 
 ## Rollback
+
+Rollback pins the app to a version tag. If the app ran `:latest`, `$live` is `...:latest`, which now holds the new release, so give the previous version tag instead (the example below). Once a fixed stable release is out, point the app back at `:latest` (see [Run the app on `:latest`](#run-the-app-on-latest)).
 
 Switch back to the image noted in step 1:
 

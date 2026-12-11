@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `create-pr.yml` (manual): opens a pull request, or updates the open one for the same branches, with a body that follows `.github/pull_request_template.md` and lists the `CHANGELOG.md` entries the branch adds under *What and why*. The body is built by `.github/scripts/pr-body.sh`, which also runs locally. Uses the `PR_TOKEN` secret when set so the PR's checks run
-- `docker-release.yml` (manual): for a release tag, runs Build and Test on that commit and then pushes `veerendrahari/lipi-web:<version>` (and `:latest` for stable releases) to Docker Hub. It won't replace an existing image tag unless asked. Needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
+- `docker-release.yml` (manual): for a release tag, runs Build and Test on that commit and then pushes two tags to Docker Hub, `veerendrahari/lipi-web:<version>` and `:latest` (pre-releases push only the version tag). Point the Container App at `:latest` once and each stable release goes live when the app next restarts; the version tags stay for rollback. It won't replace an existing version tag unless asked. Needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
 - **Community files:** a pull request template, `SECURITY.md` (how to report a vulnerability privately) and `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1); `CONTRIBUTING.md` links them.
 - **Issue forms** in `.github/ISSUE_TEMPLATE/`: Bug report and Feature request; blank issues are off and the docs are linked.
 - MIT License (`LICENSE`); README links it
