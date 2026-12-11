@@ -52,7 +52,27 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
+      # Upload separately below so results in generated build output can be dropped first.
       - name: Analyze
         uses: github/codeql-action/analyze@v4
         with:
+          category: "/language:csharp"
+          upload: failure-only
+          output: sarif-results
+
+      # paths-ignore doesn't apply to compiled languages, and the build writes Razor/source-generator
+      # output (*.g.cs) under .artifacts/. Alerts there can't be fixed in source, so drop them.
+      - name: Drop results in generated build output
+        run: |
+          for sarif in sarif-results/*.sarif; do
+            jq '.runs[].results |= map(select(
+                  ((.locations // [])[0].physicalLocation.artifactLocation.uri // "")
+                  | test("(^|/)\\.artifacts/") | not))' "$sarif" > "$sarif.tmp"
+            mv "$sarif.tmp" "$sarif"
+          done
+
+      - name: Upload results
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-results
           category: "/language:csharp"

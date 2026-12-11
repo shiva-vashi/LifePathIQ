@@ -1,5 +1,6 @@
 using Azure.Storage.Blobs;
 using LiPi.Config.Configs;
+using LiPi.Logging;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -144,7 +145,7 @@ internal sealed class AzureBlobStorageHealthCheck : IHealthCheck
                 ? HealthCheckResult.Healthy($"Container '{_containerName}' is accessible.")
                 : HealthCheckResult.Degraded($"Container '{_containerName}' does not exist.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return HealthCheckResult.Unhealthy("Azure Blob Storage is unreachable.", ex);
         }
@@ -195,7 +196,7 @@ internal sealed class AzureTableStorageHealthCheck : IHealthCheck
             // The table is created on the first comment. Storage answered and access was allowed.
             return HealthCheckResult.Healthy("Azure Table Storage is accessible; the comments table doesn't exist yet.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return HealthCheckResult.Unhealthy("Azure Table Storage is unreachable.", ex);
         }

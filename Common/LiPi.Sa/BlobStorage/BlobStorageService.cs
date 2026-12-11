@@ -29,7 +29,7 @@ public sealed class BlobStorageService : IBlobStorageService
             AppConstants.DevelopmentEnvironment, StringComparison.OrdinalIgnoreCase))
         {
             var fileName = Path.GetFileName(blobPath);
-            var localPath = Path.Combine(AppContext.BaseDirectory, fileName);
+            var localPath = Path.Join(AppContext.BaseDirectory, fileName);
             if (File.Exists(localPath))
             {
                 return await File.ReadAllTextAsync(localPath);
@@ -119,7 +119,7 @@ public sealed class BlobStorageService : IBlobStorageService
             AppConstants.DevelopmentEnvironment, StringComparison.OrdinalIgnoreCase))
         {
             var fileName = Path.GetFileName(blobPath);
-            var localPath = Path.Combine(AppContext.BaseDirectory, fileName);
+            var localPath = Path.Join(AppContext.BaseDirectory, fileName);
             await File.WriteAllTextAsync(localPath, content);
             return;
         }
@@ -198,7 +198,7 @@ public sealed class BlobStorageService : IBlobStorageService
             AppConstants.DevelopmentEnvironment, StringComparison.OrdinalIgnoreCase))
         {
             var fileName = Path.GetFileName(blobPath);
-            var localPath = Path.Combine(AppContext.BaseDirectory, fileName);
+            var localPath = Path.Join(AppContext.BaseDirectory, fileName);
             return await Task.FromResult(File.Exists(localPath));
         }
 

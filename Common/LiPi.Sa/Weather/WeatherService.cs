@@ -62,7 +62,7 @@ public sealed class WeatherService : IWeatherService
 
             return BuildWeatherViewModel(zipCode, geoResult.Value, weatherData.Value);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingServiceV2.LogRestFailureAsync<WeatherService>(nameof(GetWeatherByZipCodeAsync), logRequest, ex);

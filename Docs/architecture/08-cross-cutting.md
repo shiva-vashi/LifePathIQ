@@ -1,6 +1,6 @@
 # 8. Cross-Cutting Concepts
 
-> **Last Updated:** 2026-12-08
+> **Last Updated:** 2026-12-11
 
 ## 8.1 Security
 
@@ -33,6 +33,7 @@
 - Status code pages (`UseStatusCodePagesWithReExecute`): error responses without a body are re-executed through `/Home/PageNotFound`, which renders the not-found view with status 404
 - Storage failures degrade the page instead of failing it: the Gita page shows "verses/comments unavailable", and a failed comment post returns an inline error
 - External API failures in the Portfolio services are logged and returned as an `ErrorMessage` on the view model
+- Broad handlers that degrade instead of failing use `catch (Exception ex) when (!ex.IsFatal())` (`LiPi.Logging.ExceptionExtensions`), so out-of-memory, stack overflow and access violations are never swallowed
 - `ErrorViewModel` renders the request ID on the error page
 
 See [Error Codes](../reference/error-codes.md).

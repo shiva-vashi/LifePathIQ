@@ -121,7 +121,7 @@ public static class LiPiServiceExtensions
             : "appsettings.json";
 
         appsettingsFile = !string.IsNullOrWhiteSpace(baseDirectory)
-            ? Path.Combine(baseDirectory, appsettingsFile)
+            ? Path.Join(baseDirectory, appsettingsFile)
             : appsettingsFile;
 
         configurationBuilder
@@ -162,7 +162,7 @@ public static class LiPiServiceExtensions
     public static string ResolveSecretsPath(string contentRootPath, string? secretsPath)
     {
         return string.IsNullOrWhiteSpace(secretsPath)
-            ? Path.Combine(contentRootPath, AppConstants.DefaultSecretsFileName)
+            ? Path.Join(contentRootPath, AppConstants.DefaultSecretsFileName)
             : Path.GetFullPath(secretsPath, contentRootPath);
     }
 }
@@ -195,7 +195,7 @@ internal sealed class SerilogFlushHostedService : IHostedService
             Log.CloseAndFlush();
             return Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             using var scope = _scopeFactory.CreateScope();
             var loggingService = scope.ServiceProvider.GetRequiredService<ILoggingService>();

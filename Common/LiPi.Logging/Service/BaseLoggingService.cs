@@ -49,7 +49,7 @@ public class BaseLoggingService
 
             return request.MarkOk(level);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return request.MarkFail(level, ex.Message);
         }

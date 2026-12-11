@@ -37,7 +37,7 @@ public sealed class LoggingServiceIntegrationTests
         var sut = new BaseLoggingService(new LoggingServiceOptions());
         Exception captured;
         try { throw new InvalidOperationException("integration error"); }
-        catch (Exception ex) { captured = ex; }
+        catch (InvalidOperationException ex) { captured = ex; }
 
         var request = new LoggingRequest
         {

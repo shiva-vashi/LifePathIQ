@@ -19,7 +19,7 @@ public sealed class ExceptionDataTests
     {
         Exception ex;
         try { throw new InvalidOperationException("err"); }
-        catch (Exception e) { ex = e; }
+        catch (InvalidOperationException e) { ex = e; }
 
         var result = ExceptionData.FromException(ex, includeStackTrace: true);
 
@@ -31,7 +31,7 @@ public sealed class ExceptionDataTests
     {
         Exception ex;
         try { throw new InvalidOperationException("err"); }
-        catch (Exception e) { ex = e; }
+        catch (InvalidOperationException e) { ex = e; }
 
         var result = ExceptionData.FromException(ex, includeStackTrace: false);
 

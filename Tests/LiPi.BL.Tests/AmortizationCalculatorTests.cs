@@ -8,6 +8,10 @@ namespace LiPi.BL.Tests;
 
 public sealed class AmortizationCalculatorTests
 {
+    private const int ExpectedMonths = 354;
+    private const decimal ExpectedInterest = 224_957.64m;
+    private const decimal ExpectedTotalPayment = 848_684.2719890269509579890121m;
+
     private readonly Mock<ILoggingService> _logging = new();
 
     private AmortizationCalculator CreateSut()
@@ -66,6 +70,40 @@ public sealed class AmortizationCalculatorTests
         result.LoanAmount.ShouldBeGreaterThan(0m);
         result.MonthlyPrincipalAndInterest.ShouldBeGreaterThan(0m);
         result.TotalInterest.ShouldBeGreaterThan(0m);
+    }
+
+    [Fact]
+    public void BuildAmortization_Applies_Annual_Cost_Increases_And_Sums_Same_Month_OneTime_Payments()
+    {
+        var sut = CreateSut();
+        var model = new MortgageViewModel
+        {
+            StartYear = 2026,
+            StartMonth = 3,
+            LoanAmount = 200_000m,
+            MonthlyPrincipalAndInterest = sut.CalculateMonthlyPI(200_000m, 0.005m, 360),
+            HomeInsuranceAnnual = 1_200m,
+            HoaMonthly = 100m,
+            OtherCostsMonthly = 50m,
+            PropertyTaxIncrease = 3m,
+            HomeInsuranceIncrease = 5m,
+            HoaIncrease = 2m,
+            OtherCostsIncrease = 1m,
+            OneTimePayments =
+            [
+                new OneTimePayment { Year = 2027, Month = 6, Amount = 1_000m },
+                new OneTimePayment { Year = 2027, Month = 6, Amount = 500m },
+                new OneTimePayment { Year = 2028, Month = 1, Amount = 0m }
+            ]
+        };
+
+        var result = sut.BuildAmortization(model, 0.005m, 360, propertyTaxAnnual: 6_000m);
+
+        // Pinned from the original implementation so refactors can't change the schedule.
+        result.AmortizationSchedule.Single(r => r.Date == "Jun 2027").ExtraPayment.ShouldBe(1_500m);
+        result.ActualMonths.ShouldBe(ExpectedMonths);
+        result.TotalInterest.ShouldBe(ExpectedInterest);
+        result.TotalPayment.ShouldBe(ExpectedTotalPayment);
     }
 
     [Fact]

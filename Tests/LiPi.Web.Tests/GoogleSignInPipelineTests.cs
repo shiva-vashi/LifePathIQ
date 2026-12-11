@@ -46,11 +46,12 @@ public sealed partial class GoogleSignInPipelineTests : IClassFixture<LiPiWebApp
         token.ShouldNotBeNullOrEmpty();
 
         // Act
-        var response = await _client.PostAsync("/Account/ExternalLogin", new FormUrlEncodedContent(new Dictionary<string, string>
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["returnUrl"] = "/PortfolioAnalyser",
             ["__RequestVerificationToken"] = token
-        }));
+        });
+        var response = await _client.PostAsync("/Account/ExternalLogin", form);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);

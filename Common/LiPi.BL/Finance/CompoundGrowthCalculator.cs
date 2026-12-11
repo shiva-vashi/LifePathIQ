@@ -160,11 +160,10 @@ public sealed class CompoundGrowthCalculator : ICompoundGrowthCalculator
     private static List<FreeMoneyRow> CalculateFreeMoney(decimal initial, decimal annualRate)
     {
         var rows = new List<FreeMoneyRow>();
-        var balance = initial;
 
         foreach (var year in new[] { 1, 3, 5, 10, 15, 20, 25, 30 })
         {
-            balance = initial * (decimal)Math.Pow((double)(1 + annualRate), year);
+            var balance = initial * (decimal)Math.Pow((double)(1 + annualRate), year);
             var annualInterest = balance * annualRate;
             rows.Add(new FreeMoneyRow
             {
