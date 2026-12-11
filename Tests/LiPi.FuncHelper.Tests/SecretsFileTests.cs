@@ -10,7 +10,7 @@ namespace LiPi.FuncHelper.Tests;
 /// </summary>
 public sealed class SecretsFileTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "lipi-secrets-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Join(Path.GetTempPath(), "lipi-secrets-tests", Guid.NewGuid().ToString("N"));
 
     public SecretsFileTests()
     {
@@ -26,7 +26,7 @@ public sealed class SecretsFileTests : IDisposable
     public void AddLiPiSecretsFile_DefaultLocation_OverridesAppsettingsValue()
     {
         // Arrange
-        File.WriteAllText(Path.Combine(_root, "secrets.json"), """{ "LIPI_FINNHUB_API_KEY": "from-secrets" }""");
+        File.WriteAllText(Path.Join(_root, "secrets.json"), """{ "LIPI_FINNHUB_API_KEY": "from-secrets" }""");
         var builder = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["LIPI_FINNHUB_API_KEY"] = "from-appsettings" });
 
@@ -41,7 +41,7 @@ public sealed class SecretsFileTests : IDisposable
     public void AddLiPiSecretsFile_FileWithComments_IsParsed()
     {
         // Arrange: the template uses // comments, so a copy of it must load
-        File.WriteAllText(Path.Combine(_root, "secrets.json"), "// note\n{\n  // key\n  \"LIPI_GOOGLE_CLIENT_ID\": \"abc\"\n}");
+        File.WriteAllText(Path.Join(_root, "secrets.json"), "// note\n{\n  // key\n  \"LIPI_GOOGLE_CLIENT_ID\": \"abc\"\n}");
 
         // Act
         var config = new ConfigurationBuilder().AddLiPiSecretsFile(_root, secretsPath: null).Build();
@@ -55,7 +55,7 @@ public sealed class SecretsFileTests : IDisposable
     {
         // Arrange: a unique key so no other test or process value interferes
         var key = $"LIPI_TEST_SECRET_{Guid.NewGuid():N}";
-        File.WriteAllText(Path.Combine(_root, "secrets.json"), $$"""{ "{{key}}": "from-file" }""");
+        File.WriteAllText(Path.Join(_root, "secrets.json"), $$"""{ "{{key}}": "from-file" }""");
         Environment.SetEnvironmentVariable(key, "from-env");
 
         try
@@ -86,10 +86,10 @@ public sealed class SecretsFileTests : IDisposable
     public void AddLiPiSecretsFile_ExplicitAbsolutePath_IsUsedInsteadOfDefault()
     {
         // Arrange
-        var mounted = Path.Combine(_root, "mounted", "lipi_secrets");
+        var mounted = Path.Join(_root, "mounted", "lipi_secrets");
         Directory.CreateDirectory(Path.GetDirectoryName(mounted)!);
         File.WriteAllText(mounted, """{ "LIPI_FINNHUB_API_KEY": "from-mount" }""");
-        File.WriteAllText(Path.Combine(_root, "secrets.json"), """{ "LIPI_FINNHUB_API_KEY": "from-default" }""");
+        File.WriteAllText(Path.Join(_root, "secrets.json"), """{ "LIPI_FINNHUB_API_KEY": "from-default" }""");
 
         // Act
         var config = new ConfigurationBuilder().AddLiPiSecretsFile(_root, mounted).Build();
@@ -104,13 +104,13 @@ public sealed class SecretsFileTests : IDisposable
     [InlineData("  ")]
     public void ResolveSecretsPath_NoOverride_ReturnsSecretsJsonInContentRoot(string? secretsPath)
     {
-        LiPiServiceExtensions.ResolveSecretsPath(_root, secretsPath).ShouldBe(Path.Combine(_root, "secrets.json"));
+        LiPiServiceExtensions.ResolveSecretsPath(_root, secretsPath).ShouldBe(Path.Join(_root, "secrets.json"));
     }
 
     [Fact]
     public void ResolveSecretsPath_RelativeOverride_IsResolvedAgainstContentRoot()
     {
-        LiPiServiceExtensions.ResolveSecretsPath(_root, Path.Combine("config", "my-secrets.json"))
-            .ShouldBe(Path.Combine(_root, "config", "my-secrets.json"));
+        LiPiServiceExtensions.ResolveSecretsPath(_root, Path.Join("config", "my-secrets.json"))
+            .ShouldBe(Path.Join(_root, "config", "my-secrets.json"));
     }
 }

@@ -100,7 +100,7 @@ public sealed class PortfolioChartingService : IPortfolioChartingService
 
             return result;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingService.LogRestFailureAsync<PortfolioChartingService>(nameof(GetChartDataAsync), logRequest, ex);
@@ -254,7 +254,7 @@ public sealed class PortfolioChartingService : IPortfolioChartingService
 
             return points;
         }
-        catch
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return [];
         }
@@ -268,10 +268,10 @@ public sealed class PortfolioChartingService : IPortfolioChartingService
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 return [];
@@ -332,7 +332,7 @@ public sealed class PortfolioChartingService : IPortfolioChartingService
 
             return points;
         }
-        catch
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return [];
         }

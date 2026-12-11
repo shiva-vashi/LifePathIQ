@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using LiPi.Dto.Devotional;
+using LiPi.Logging;
 using LiPi.Sa.BlobStorage;
 using LiPi.Sa.TableStorage;
 using Microsoft.Extensions.Caching.Memory;
@@ -37,7 +39,7 @@ public sealed class GitaService : IGitaService
                 return await _blobStorageService.GetBlobContentAsync(_containerName, blobPath) ?? string.Empty;
             }) ?? string.Empty;
         }
-        catch (Exception)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             // Already logged by the blob service; show the page with a notice instead of a 500.
             return new GitaChapterViewModel
@@ -71,7 +73,7 @@ public sealed class GitaService : IGitaService
             {
                 entities = await _commentRepository.GetCommentsForVerseAsync(verse.Id);
             }
-            catch (Exception)
+            catch (Exception ex) when (!ex.IsFatal())
             {
                 // Already logged by the repository. Stop after the first failure: every further
                 // call would hit the same outage (and the same credential timeout) once per verse.
@@ -110,7 +112,7 @@ public sealed class GitaService : IGitaService
         {
             await _commentRepository.AddCommentAsync(verseId, trimmedUserName, trimmedComment);
         }
-        catch (Exception)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             // Already logged by the repository.
             return new AddCommentResult
@@ -129,65 +131,46 @@ public sealed class GitaService : IGitaService
         };
     }
 
-    private static List<int> GetAvailableChapters(string[] csvLines)
-    {
-        var chapters = new HashSet<int>();
-        foreach (var line in csvLines.Skip(1))
-        {
-            var fields = ParseCsvLine(line);
-            if (fields.Length >= 3 && int.TryParse(fields[1], out var chapter))
+    private static List<GitaVerseViewModel> GetVersesByChapter(string[] csvLines, int chapterNo) =>
+        csvLines.Skip(1)
+            .Select(ParseCsvLine)
+            .Where(fields => fields.Length >= 6
+                && int.TryParse(fields[1], out var chapter)
+                && chapter == chapterNo)
+            .Select(fields => new GitaVerseViewModel
             {
-                chapters.Add(chapter);
-            }
-        }
-        return [.. chapters.Order()];
-    }
-
-    private static List<GitaVerseViewModel> GetVersesByChapter(string[] csvLines, int chapterNo)
-    {
-        var verses = new List<GitaVerseViewModel>();
-        foreach (var line in csvLines.Skip(1))
-        {
-            var fields = ParseCsvLine(line);
-            if (fields.Length >= 6 && int.TryParse(fields[1], out var chapter) && chapter == chapterNo)
-            {
-                verses.Add(new GitaVerseViewModel
-                {
-                    Id = fields[0],
-                    ChapterNo = chapter,
-                    VerseNo = int.Parse(fields[2], CultureInfo.InvariantCulture),
-                    SanskritText = fields[3],
-                    Translation = fields[4],
-                    Meaning = fields[5]
-                });
-            }
-        }
-        return verses;
-    }
+                Id = fields[0],
+                ChapterNo = chapterNo,
+                VerseNo = int.Parse(fields[2], CultureInfo.InvariantCulture),
+                SanskritText = fields[3],
+                Translation = fields[4],
+                Meaning = fields[5]
+            })
+            .ToList();
 
     private static string[] ParseCsvLine(string line)
     {
         var fields = new List<string>();
-        var current = "";
+        var current = new StringBuilder();
         var inQuotes = false;
 
-        for (int i = 0; i < line.Length; i++)
+        foreach (var ch in line)
         {
-            if (line[i] == '"')
+            if (ch == '"')
             {
                 inQuotes = !inQuotes;
             }
-            else if (line[i] == ',' && !inQuotes)
+            else if (ch == ',' && !inQuotes)
             {
-                fields.Add(current);
-                current = "";
+                fields.Add(current.ToString());
+                current.Clear();
             }
             else
             {
-                current += line[i];
+                current.Append(ch);
             }
         }
-        fields.Add(current);
+        fields.Add(current.ToString());
         return [.. fields];
     }
 }

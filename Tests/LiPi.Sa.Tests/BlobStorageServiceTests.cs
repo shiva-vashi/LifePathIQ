@@ -41,7 +41,7 @@ public sealed class BlobStorageServiceTests : IDisposable
         (await service.BlobExistsAsync("container", blobPath)).ShouldBeTrue();
         (await service.GetBlobContentAsync("container", blobPath)).ShouldBe("""{"k":1}""");
 
-        File.Delete(Path.Combine(AppContext.BaseDirectory, blobPath));
+        File.Delete(Path.Join(AppContext.BaseDirectory, blobPath));
     }
 
     [Fact]

@@ -46,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Dependency-Review.yml` and `CodeQL.yml` workflows: both need GitHub Advanced Security, which this private repository doesn't have, so they failed on every run. Re-added as `codeql.yml` and `dependency-review.yml` once the repository became public (see Added)
 
 ### Fixed
+- All 75 open CodeQL code scanning alerts:
+  - Catch-all handlers no longer swallow fatal exceptions: they use `when (!ex.IsFatal())` (new `ExceptionExtensions.IsFatal` in `LiPi.Logging`), and tests catch the exact exception type
+  - `Path.Combine` replaced with `Path.Join`, so a rooted later argument can't silently discard the base directory (e.g. the local blob fallback in `BlobStorageService`)
+  - `HttpRequestMessage`, `HttpResponseMessage` and test `FormUrlEncodedContent` instances are disposed
+  - Mortgage amortization keeps the growing property tax, insurance, HOA and other costs in a `RecurringCosts` value instead of four `ref` parameters; one-time payments are summed with LINQ. Results are unchanged (pinned by a new test)
+  - Gita CSV parsing uses a `StringBuilder` and LINQ; the unused `GetAvailableChapters` is gone
+  - Smaller fixes: useless assignments and casts, a redundant null-conditional in the Weather view, and the Gita comment table flag is set from a static method
+  - `codeql.yml` drops results in generated build output (`.artifacts/`) before uploading, which removes the alerts on Razor `*.g.cs` files
 - VS Code Run and Debug started the site but never opened the browser: Serilog replaced the console logger, so the host's `Now listening on:` line that `serverReadyAction` waits for was never printed. When running locally, the host's startup and shutdown messages (`Microsoft.Hosting.Lifetime`) now go to the console; everything else still goes to the Blob and file logs only
 - Web integration tests failed on the Linux CI runner (`Access to the path '/app' is denied`): they wrote Data Protection keys to the default `/app/keys`. The test factory now sets `DP_KEYS_PATH` to a temporary folder
 - `/health/ready` reported Azure Table Storage as unhealthy (403) in production. The check read account-level service properties, which the app's *Storage Table Data Contributor* role doesn't allow; it now reads one row from the Gita comments table, and a not-yet-created table counts as healthy

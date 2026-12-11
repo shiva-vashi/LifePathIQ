@@ -68,7 +68,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return result;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingServiceV2.LogRestFailureAsync<PortfolioAnalyserService>(nameof(AnalysePortfolioAsync), logRequest, ex);
@@ -112,9 +112,8 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
 
-            // Finnhub quote: c = current, pc = previous close, dp = day percent change
+            // Finnhub quote: c = current, dp = day percent change
             var currentPrice = root.TryGetProperty("c", out var c) ? c.GetDecimal() : 0;
-            var previousClose = root.TryGetProperty("pc", out var pc) ? pc.GetDecimal() : 0;
             var dayChangePercent = root.TryGetProperty("dp", out var dp) ? dp.GetDecimal() : 0;
 
             logRequest.ResponseContent = JsonSerializer.Serialize(new { ticker, currentPrice, dayChangePercent });
@@ -124,7 +123,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return (currentPrice, dayChangePercent);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingServiceV2.LogRestFailureAsync<PortfolioAnalyserService>(nameof(FetchQuoteAndPerformanceAsync), logRequest, ex);
@@ -263,7 +262,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return points;
         }
-        catch
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return [];
         }
@@ -278,10 +277,10 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 return [];
@@ -343,7 +342,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return points;
         }
-        catch
+        catch (Exception ex) when (!ex.IsFatal())
         {
             return [];
         }
@@ -433,7 +432,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingServiceV2.LogRestFailureAsync<PortfolioAnalyserService>(nameof(FetchDividendYieldFromFinnhubAsync), logRequest, ex);
@@ -458,10 +457,10 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
@@ -496,14 +495,11 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
             if (result.TryGetProperty("events", out var events) &&
                 events.TryGetProperty("dividends", out var dividends))
             {
-                foreach (var div in dividends.EnumerateObject())
-                {
-                    if (div.Value.TryGetProperty("amount", out var amount) &&
-                        amount.ValueKind == JsonValueKind.Number)
-                    {
-                        annualDividends += amount.GetDecimal();
-                    }
-                }
+                annualDividends = dividends.EnumerateObject()
+                    .Select(div => div.Value.TryGetProperty("amount", out var amount) && amount.ValueKind == JsonValueKind.Number
+                        ? amount.GetDecimal()
+                        : 0m)
+                    .Sum();
             }
 
             if (annualDividends == 0)
@@ -521,7 +517,7 @@ public sealed class PortfolioAnalyserService : IPortfolioAnalyserService
 
             return Math.Round(yield, 2);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             await _loggingServiceV2.LogRestFailureAsync<PortfolioAnalyserService>(nameof(FetchDividendYieldFromYahooAsync), logRequest, ex);

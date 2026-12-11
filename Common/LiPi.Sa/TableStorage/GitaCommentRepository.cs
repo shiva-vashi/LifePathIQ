@@ -15,7 +15,10 @@ namespace LiPi.Sa.TableStorage;
 public sealed class GitaCommentRepository : IGitaCommentRepository
 {
     // Table creation is idempotent; this only saves a round trip after the first successful write.
+    // Static because the repository is scoped: the flag must outlive a single request.
     private static volatile bool _tableEnsured;
+
+    private static void MarkTableEnsured() => _tableEnsured = true;
 
     private readonly TableClient _tableClient;
     private readonly ILoggingService _loggingService;
@@ -92,7 +95,7 @@ public sealed class GitaCommentRepository : IGitaCommentRepository
             if (!_tableEnsured)
             {
                 await _tableClient.CreateIfNotExistsAsync();
-                _tableEnsured = true;
+                MarkTableEnsured();
             }
 
             await _tableClient.AddEntityAsync(entity);

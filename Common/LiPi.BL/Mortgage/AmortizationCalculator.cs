@@ -86,7 +86,7 @@ public sealed class AmortizationCalculator : IAmortizationCalculator
             });
             _ = _loggingService.LogMethodSuccessAsync<AmortizationCalculator>(nameof(Calculate), logRequest);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ex.IsFatal())
         {
             logRequest.IsSuccess = false;
             _ = _loggingService.LogMethodFailureAsync<AmortizationCalculator>(nameof(Calculate), logRequest, ex);
@@ -147,16 +147,16 @@ public sealed class AmortizationCalculator : IAmortizationCalculator
         decimal totalPaid = 0m;
         decimal annualPrincipal = 0, annualInterest = 0, annualExtra = 0;
 
-        decimal curPropTaxAnnual = propertyTaxAnnual;
-        decimal curHomeInsAnnual = model.HomeInsuranceAnnual;
-        decimal curHoaMonthly = model.HoaMonthly;
-        decimal curOtherMonthly = model.OtherCostsMonthly;
+        var costs = new RecurringCosts(propertyTaxAnnual, model.HomeInsuranceAnnual, model.HoaMonthly, model.OtherCostsMonthly);
 
         for (int i = 1; i <= maxMonths && balance > 0; i++)
         {
             var date = startDate.AddMonths(i - 1);
 
-            ApplyAnnualCostIncreases(ref curPropTaxAnnual, ref curHomeInsAnnual, ref curHoaMonthly, ref curOtherMonthly, model, i, date, startDate);
+            if (i > 1 && date.Month == startDate.Month)
+            {
+                costs = costs.WithAnnualIncreases(model);
+            }
 
             decimal interestPayment = Math.Round(balance * monthlyRate, 2);
             decimal principalPayment = model.MonthlyPrincipalAndInterest - interestPayment;
@@ -173,9 +173,9 @@ public sealed class AmortizationCalculator : IAmortizationCalculator
             cumulativeInterest += interestPayment;
             cumulativePrincipal += principalPayment + extra;
 
-            decimal monthlyCosts = Math.Round(curPropTaxAnnual / 12m, 2)
-                                   + Math.Round(curHomeInsAnnual / 12m, 2)
-                                   + model.MonthlyPmi + curHoaMonthly + curOtherMonthly;
+            decimal monthlyCosts = Math.Round(costs.PropertyTaxAnnual / 12m, 2)
+                                   + Math.Round(costs.HomeInsuranceAnnual / 12m, 2)
+                                   + model.MonthlyPmi + costs.HoaMonthly + costs.OtherMonthly;
             totalPaid += principalPayment + interestPayment + extra + monthlyCosts;
 
             model.AmortizationSchedule.Add(CreateAmortizationRow(
@@ -279,26 +279,11 @@ public sealed class AmortizationCalculator : IAmortizationCalculator
             model.ExtraYearlyPay
         });
 
-    private static Dictionary<(int year, int month), decimal> BuildOneTimeLookup(List<OneTimePayment> payments)
-    {
-        var lookup = new Dictionary<(int year, int month), decimal>();
-        foreach (var otp in payments)
-        {
-            if (otp.Amount > 0)
-            {
-                var key = (otp.Year, otp.Month);
-                if (lookup.ContainsKey(key))
-                {
-                    lookup[key] += otp.Amount;
-                }
-                else
-                {
-                    lookup[key] = otp.Amount;
-                }
-            }
-        }
-        return lookup;
-    }
+    private static Dictionary<(int year, int month), decimal> BuildOneTimeLookup(List<OneTimePayment> payments) =>
+        payments
+            .Where(otp => otp.Amount > 0)
+            .GroupBy(otp => (otp.Year, otp.Month))
+            .ToDictionary(g => g.Key, g => g.Sum(otp => otp.Amount));
 
     private static decimal CalculateExtraPayment(
         MortgageViewModel model, DateTime date,
@@ -333,17 +318,15 @@ public sealed class AmortizationCalculator : IAmortizationCalculator
         }
     }
 
-    private static void ApplyAnnualCostIncreases(
-        ref decimal propTax, ref decimal homeIns, ref decimal hoa, ref decimal other,
-        MortgageViewModel model, int monthIndex, DateTime date, DateTime startDate)
+    /// <summary>Non-loan housing costs that grow once a year on the loan's anniversary month.</summary>
+    private readonly record struct RecurringCosts(
+        decimal PropertyTaxAnnual, decimal HomeInsuranceAnnual, decimal HoaMonthly, decimal OtherMonthly)
     {
-        if (monthIndex > 1 && date.Month == startDate.Month)
-        {
-            propTax *= 1 + model.PropertyTaxIncrease / 100m;
-            homeIns *= 1 + model.HomeInsuranceIncrease / 100m;
-            hoa *= 1 + model.HoaIncrease / 100m;
-            other *= 1 + model.OtherCostsIncrease / 100m;
-        }
+        public RecurringCosts WithAnnualIncreases(MortgageViewModel model) => new(
+            PropertyTaxAnnual * (1 + model.PropertyTaxIncrease / 100m),
+            HomeInsuranceAnnual * (1 + model.HomeInsuranceIncrease / 100m),
+            HoaMonthly * (1 + model.HoaIncrease / 100m),
+            OtherMonthly * (1 + model.OtherCostsIncrease / 100m));
     }
 
     private static AmortizationRow CreateAmortizationRow(
