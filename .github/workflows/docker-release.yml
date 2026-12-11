@@ -2,8 +2,10 @@ name: Docker Release
 
 # Builds the LiPi.Web image from a release tag and pushes it to Docker Hub, but only after Build and Test
 # passes on that exact commit. The image is tagged with the release version without the v (v1.4.0 →
-# veerendrahari/lipi-web:1.4.0); stable releases also move :latest. It doesn't deploy: switching the
-# Container App to the new image is a manual step, see Docs/operations/deployment.md.
+# veerendrahari/lipi-web:1.4.0); stable releases also move :latest, so every stable release pushes two tags.
+# Pre-releases push only their version tag, so they never reach an app that runs :latest. It doesn't deploy:
+# an app that runs :latest picks the new image up when its containers next start (restart, new revision or
+# scale-out); otherwise switch the Container App to the version tag. See Docs/operations/deployment.md.
 #
 # Run it after Create Release. A release created by that workflow can't start this one by itself, because
 # events raised with GITHUB_TOKEN don't trigger workflows.
@@ -160,6 +162,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           SHA: ${{ needs.validate.outputs.sha }}
           DIGEST: ${{ steps.push.outputs.digest }}
+          STABLE: ${{ needs.validate.outputs.stable }}
         run: |
           {
             echo "## Docker image for $TAG"
@@ -168,7 +171,16 @@ jobs:
             echo "- Tags:"
             while IFS= read -r t; do echo "  - \`docker.io/$t\`"; done <<< "$IMAGE_TAGS"
             echo
-            echo "Deploy it with:"
+            if [ "$STABLE" = "true" ]; then
+              echo "If the app runs \`:latest\`, restart it to pick this image up:"
+              echo '```'
+              # shellcheck disable=SC2016 # the $(...) is for the reader's shell, not this one
+              echo 'az containerapp revision restart -n sv-dev -g sv-dev --revision $(az containerapp show -n sv-dev -g sv-dev --query "properties.latestRevisionName" -o tsv)'
+              echo '```'
+              echo "Or pin the app to this version:"
+            else
+              echo "Pre-release: \`:latest\` is unchanged. Deploy it with:"
+            fi
             echo '```'
             echo "az containerapp update -n sv-dev -g sv-dev --image docker.io/$(head -n 1 <<< "$IMAGE_TAGS")"
             echo '```'
