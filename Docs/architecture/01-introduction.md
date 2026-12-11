@@ -1,10 +1,10 @@
 # 1. Introduction & Goals
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## 1.1 Purpose
 
-**LifePathIQ (LiPi)** is a personal finance and wellness web application built on ASP.NET Core MVC (.NET 10). It provides:
+**LifePathIQ (LiPi)** is a personal finance and wellness web application built on ASP.NET Core MVC (.NET 11). It provides:
 
 - **Finance tools:** a compound growth calculator, a compound growth guide, and a mortgage amortization calculator
 - **Portfolio tools:** a stock portfolio analyser (with dividend reinvestment projections) and a portfolio chart against market benchmarks

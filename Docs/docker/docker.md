@@ -1,12 +1,12 @@
 # Docker Guide - LiPi.Web
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## Image
 
 - **Registry**: Docker Hub
 - **Image**: `veerendrahari/lipi-web:<tag>`. Tags are `v3`, `v4`, ... and increase by one per release; releases up to `v2` were published as `veerendrahari/webapp1`
-- **Dockerfile**: `UI/LiPi.Web/Dockerfile` (multi-stage: `mcr.microsoft.com/dotnet/sdk:10.0` build, `aspnet:10.0` runtime), listens on port 8080
+- **Dockerfile**: `UI/LiPi.Web/Dockerfile` (multi-stage: `mcr.microsoft.com/dotnet/sdk:11.0` build, `aspnet:11.0` runtime), listens on port 8080
 
 Find the tag that production runs with:
 

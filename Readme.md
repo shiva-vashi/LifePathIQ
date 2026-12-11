@@ -1,6 +1,6 @@
 # LifePathIQ (LiPi)
 
-> **Last Updated:** 2026-12-08 | **Framework:** .NET 10 | **Solution:** `LiPi.slnx`
+> **Last Updated:** 2026-12-11 | **Framework:** .NET 11 | **Solution:** `LiPi.slnx`
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Build and Test](https://github.com/shiva-vashi/LifePathIQ/actions/workflows/build-and-test.yml/badge.svg?branch=stage)](https://github.com/shiva-vashi/LifePathIQ/actions/workflows/build-and-test.yml)
@@ -11,7 +11,7 @@ LifePathIQ is a server-rendered ASP.NET Core MVC web app with personal finance a
 
 ## Quick start
 
-You need the .NET 10 SDK (see `global.json`). Docker Desktop is optional.
+You need the .NET 11 SDK (see `global.json`). Docker Desktop is optional.
 
 1. Clone the repository and build it:
 

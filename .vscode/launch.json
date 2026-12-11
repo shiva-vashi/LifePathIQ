@@ -6,7 +6,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build-webapp",
-            "program": "${workspaceFolder}/.artifacts/_Bin/LiPi.Web/Debug/net10.0/LiPi.Web.dll",
+            "program": "${workspaceFolder}/.artifacts/_Bin/LiPi.Web/Debug/net11.0/LiPi.Web.dll",
             "args": [],
             "cwd": "${workspaceFolder}/UI/LiPi.Web",
             "stopAtEntry": false,

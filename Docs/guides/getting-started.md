@@ -1,12 +1,12 @@
 # Getting Started
 
-> **Last Updated:** 2026-12-06 | **Time to complete:** 5 minutes
+> **Last Updated:** 2026-12-11 | **Time to complete:** 5 minutes
 
 ## Prerequisites
 
 | Requirement | Version |
 |-------------|---------|
-| .NET SDK | 10.0.100 or a later 10.0 feature band (`global.json`) |
+| .NET SDK | 11.0.100 or a later 11.0 feature band (`global.json`) |
 | Docker Desktop | Latest (for containerized runs) |
 | Azure CLI | Optional: signed in with `az login` to load Gita verses and comments from Azure Storage |
 | IDE | Visual Studio 2026+ or VS Code with C# Dev Kit |

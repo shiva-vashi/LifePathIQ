@@ -1,12 +1,12 @@
 # 4. Solution Strategy
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## 4.1 Technology Decisions
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Web Framework | ASP.NET Core MVC (.NET 10) | Mature, server-rendered, SEO-friendly |
+| Web Framework | ASP.NET Core MVC (.NET 11) | Mature, server-rendered, SEO-friendly |
 | UI | Razor Views + Bootstrap 5 | Simple, no SPA complexity needed |
 | Authentication | Cookie auth + Sign in with Google, email-allowlist policies | No passwords or user database to manage |
 | Logging | `ILoggingService` over Serilog | Typed log requests, persisted to Azure Blob Storage |

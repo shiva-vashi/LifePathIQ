@@ -1,12 +1,12 @@
 # 2. Constraints
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## 2.1 Technical Constraints
 
 | Constraint | Description |
 |-----------|-------------|
-| .NET 10 | Target framework for all projects. `global.json` pins SDK `10.0.100` with `latestFeature` roll-forward |
+| .NET 11 | Target framework for all projects. `global.json` pins SDK `11.0.100` with `latestFeature` roll-forward |
 | C# latest | Language version set to `latest` |
 | Nullable enabled | All projects enforce nullable reference types |
 | Code style in build | `EnforceCodeStyleInBuild` with `AnalysisLevel=latest-recommended`. `TreatWarningsAsErrors` is `false`, so warnings don't fail the build |

@@ -1,6 +1,6 @@
 # 7. Deployment View
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## 7.1 Infrastructure Topology
 
@@ -41,7 +41,7 @@ C4Deployment
 | Setting | Azure Container Apps | Docker Compose (`docker-compose.yml`) |
 |---------|---------------------|---------------------------------------|
 | Image | `veerendrahari/lipi-web:vN` (Docker Hub) | Built locally, tagged `veerendrahari/lipi-web:v1` |
-| Base images | `mcr.microsoft.com/dotnet/aspnet:10.0` (runtime), `sdk:10.0` (build) | Same |
+| Base images | `mcr.microsoft.com/dotnet/aspnet:11.0` (runtime), `sdk:11.0` (build) | Same |
 | Port | 8080 (ingress) | `8080:8080` |
 | Settings | Container App environment variables from `.env.prod` (`Scripts/deploy-env.ps1`) | `env_file: .env.prod` |
 | Secrets | Container App secrets via `secretref:` | `secrets.json` mounted at `/run/secrets/lipi_secrets` |

@@ -1,6 +1,6 @@
 # C4 Context Diagram
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## System Context (Level 1)
 
@@ -9,7 +9,7 @@ graph TB
     User[👤 Visitor / signed-in user<br/>Uses financial tools, weather<br/>and devotional content]
 
     subgraph LifePathIQ[LifePathIQ System]
-        WebApp[🌐 LiPi.Web<br/>ASP.NET Core MVC<br/>.NET 10]
+        WebApp[🌐 LiPi.Web<br/>ASP.NET Core MVC<br/>.NET 11]
     end
 
     Google[🔑 Google OAuth<br/>Sign in with Google]

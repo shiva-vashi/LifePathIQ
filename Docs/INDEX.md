@@ -1,7 +1,7 @@
 # 📚 LifePathIQ Documentation
 
-> **Last Updated:** 2026-12-06  
-> **Solution:** LiPi.slnx | **Framework:** .NET 10 | **Architecture:** Layered (Clean Architecture)
+> **Last Updated:** 2026-12-11  
+> **Solution:** LiPi.slnx | **Framework:** .NET 11 | **Architecture:** Layered (Clean Architecture)
 
 ---
 

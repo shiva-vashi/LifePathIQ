@@ -1,6 +1,6 @@
 # Configuration Reference
 
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-11
 
 ## Environment Variables
 
@@ -88,7 +88,7 @@ Defined in `Directory.Build.props`:
 
 | Property | Value |
 |----------|-------|
-| `TargetFramework` | `net10.0` |
+| `TargetFramework` | `net11.0` |
 | `LangVersion` | `latest` |
 | `ImplicitUsings` | `enable` |
 | `Nullable` | `enable` |

@@ -1,7 +1,7 @@
 # ASP.NET Core Practices Backlog
 
 > Audit performed against curated ASP.NET Core instructions at `C:\Hari\Personal\git\Orgs\skills\skills\.curated\aspnet-core`  
-> Target framework: `net10.0`  
+> Target framework: `net11.0`  
 > App model: MVC Controllers + Views (candidate for Razor Pages migration)  
 > Last reviewed: Second pass — verified all 12 reference files + SKILL.md
 
