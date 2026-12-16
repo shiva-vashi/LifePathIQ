@@ -24,7 +24,7 @@ public sealed class ControllerTests
     [Fact]
     public void CompoundGrowth_Get_Returns_Empty_Model()
     {
-        var calc = new Mock<ICompoundGrowthCalculator>();
+        var calc = new Mock<ICompoundGrowthEngine>();
         var controller = new CompoundGrowthController(calc.Object);
 
         var view = controller.Index().ShouldBeOfType<ViewResult>();
@@ -35,15 +35,41 @@ public sealed class ControllerTests
     [Fact]
     public void CompoundGrowth_Post_Returns_Calculated_Result()
     {
-        var calc = new Mock<ICompoundGrowthCalculator>();
-        var expected = new CompoundGrowthViewModel();
-        calc.Setup(c => c.Calculate(It.IsAny<CompoundGrowthViewModel>())).Returns(expected);
+        var calc = new Mock<ICompoundGrowthEngine>();
+        var expected = new CompoundGrowthResult
+        {
+            InitialInvestment = 12_000m,
+            TargetAmount = 2_000_000m,
+            MonthlyContribution = 2_500m
+        };
+        calc.Setup(c => c.Calculate(It.IsAny<CompoundGrowthInput>())).Returns(expected);
         var controller = new CompoundGrowthController(calc.Object);
+        var input = new CompoundGrowthViewModel
+        {
+            InitialInvestmentDisplay = 12m,
+            InitialInvestmentMultiplier = 1_000,
+            TargetAmountDisplay = 2m,
+            TargetAmountMultiplier = 1_000_000,
+            MonthlyContributionDisplay = 2_500m,
+            MonthlyContributionMultiplier = 1
+        };
 
-        var view = controller.Index(new CompoundGrowthViewModel()).ShouldBeOfType<ViewResult>();
+        var view = controller.Index(input).ShouldBeOfType<ViewResult>();
 
-        view.Model.ShouldBeSameAs(expected);
-        calc.Verify(c => c.Calculate(It.IsAny<CompoundGrowthViewModel>()), Times.Once);
+        var model = view.Model.ShouldBeOfType<CompoundGrowthViewModel>();
+        model.InitialInvestment.ShouldBe(expected.InitialInvestment);
+        model.TargetAmount.ShouldBe(expected.TargetAmount);
+        model.MonthlyContribution.ShouldBe(expected.MonthlyContribution);
+        model.InitialInvestmentDisplay.ShouldBe(input.InitialInvestmentDisplay);
+        model.InitialInvestmentMultiplier.ShouldBe(input.InitialInvestmentMultiplier);
+        model.TargetAmountDisplay.ShouldBe(input.TargetAmountDisplay);
+        model.TargetAmountMultiplier.ShouldBe(input.TargetAmountMultiplier);
+        model.MonthlyContributionDisplay.ShouldBe(input.MonthlyContributionDisplay);
+        model.MonthlyContributionMultiplier.ShouldBe(input.MonthlyContributionMultiplier);
+        calc.Verify(c => c.Calculate(It.Is<CompoundGrowthInput>(value =>
+            value.InitialInvestment == expected.InitialInvestment &&
+            value.TargetAmount == expected.TargetAmount &&
+            value.MonthlyContribution == expected.MonthlyContribution)), Times.Once);
     }
 
     [Fact]

@@ -82,6 +82,7 @@ public static class LiPiServiceExtensions
         services.AddScoped<IGitaService, GitaService>();
         services.AddScoped<IAmortizationCalculator, AmortizationCalculator>();
         services.AddScoped<ICompoundGrowthCalculator, CompoundGrowthCalculator>();
+        services.AddScoped<ICompoundGrowthEngine, CompoundGrowthEngine>();
         services.AddScoped<ICompoundGrowthGuideCalculator, CompoundGrowthGuideCalculator>();
         services.AddScoped<IPortfolioInputProcessor, PortfolioInputProcessor>();
 
