@@ -6,9 +6,9 @@ namespace LiPi.Web.Controllers;
 
 public sealed class CompoundGrowthController : Controller
 {
-    private readonly ICompoundGrowthCalculator _calculator;
+    private readonly ICompoundGrowthEngine _calculator;
 
-    public CompoundGrowthController(ICompoundGrowthCalculator calculator)
+    public CompoundGrowthController(ICompoundGrowthEngine calculator)
     {
         _calculator = calculator;
     }
@@ -21,7 +21,8 @@ public sealed class CompoundGrowthController : Controller
     [HttpPost]
     public IActionResult Index(CompoundGrowthViewModel model)
     {
-        var result = _calculator.Calculate(model);
-        return View(result);
+        var input = CompoundGrowthViewModelMapper.ToInput(model);
+        var result = _calculator.Calculate(input);
+        return View(CompoundGrowthViewModelMapper.ToViewModel(result, model));
     }
 }
